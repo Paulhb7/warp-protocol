@@ -1,0 +1,129 @@
+# The Agentic Open Warp Protocol · v0.0.1
+
+An open protocol to link the worlds people build in the browser with their AIs. A traveller steps
+through a **portal** in one world and arrives in another, carrying their **identity**, and meets the
+people already there (**copresence**). There is no central server: every world stays on its own host,
+a world joins by publishing one small file, and travel is an ordinary link.
+
+Version 0.0.1 defines three things: **the portal**, **the propagation of the traveller's identity** and
+**copresence**. The key words MUST, SHOULD and MAY are used as in RFC 2119.
+
+## 1. Terms
+
+- **World**: a web page someone can enter in a browser: a game, a 3D scene, a map, an art piece.
+- **Portal**: anything in a world that sends the traveller to another world: a ring, a door, a key.
+- **Traveller**: the person moving between worlds.
+- **Hub**: a world whose portals lead to many worlds (for example the Nexus of The Warp).
+- **Relay**: a realtime channel through which travellers in the same world see each other.
+
+## 2. The manifest: a world says who it is
+
+A world publishes a manifest at `/.well-known/warp.json` on its origin (or `<world URL>/warp.json` for a
+world served from a sub-path), served as `application/json`, and SHOULD allow cross-origin reads.
+
+```json
+{
+  "warp": "0.0.1",
+  "name": "Neon Garden",
+  "entry": "https://example.org/neon-garden/",
+  "description": "A glowing garden that grows as you walk.",
+  "author": { "name": "Ada", "url": "https://example.org" },
+  "preview": { "image": "https://example.org/neon-garden/preview.jpg" },
+  "color": "#22d3ee",
+  "rating": "everyone",
+  "arrival": { "returnPortal": true, "hotkey": "KeyP", "copresence": true }
+}
+```
+
+| Field | Required | Meaning |
+|---|---|---|
+| `warp` | yes | Protocol version, `"0.0.1"`. |
+| `name` | yes | Display name, at most 60 characters. |
+| `entry` | yes | Absolute HTTPS URL where travellers arrive, on the manifest's origin. |
+| `description` | no | At most 280 characters. |
+| `author` | no | `name` and an optional `url`. |
+| `preview` | no | `image`, 16:9, at most 500 KB; optional `video`, muted, at most 5 s. |
+| `color` | no | The world's colour, `#rrggbb`. |
+| `rating` | yes | `everyone`, `teen` or `mature`. Hubs decide what they list. |
+| `arrival.returnPortal` | yes | The world shows a way back to `from` (§3.3). |
+| `arrival.hotkey` | no | The `KeyboardEvent.code` that opens a portal to a hub (§3.2). |
+| `arrival.copresence` | no | The world shows the other travellers (§5). |
+
+## 3. Feature one: the portal
+
+### 3.1 The link
+A portal sends the traveller to the destination's `entry` with the identity of §4 in the query string,
+as a top-level navigation in the same tab. A world MUST NOT embed another world in an iframe that
+carries the traveller's data. Unknown parameters MUST be ignored; none are required.
+
+### 3.2 A portal home
+A world SHOULD let a traveller open a portal to a hub at any time: a key (`P` by default, never while
+typing in a field) or a visible control on touch screens. The portal SHOULD open with a short
+animation and MAY play a sound; the navigation happens once it is crossed.
+
+### 3.3 Arrival
+A world declaring `arrival.returnPortal` MUST show, when `from` is present and valid, a way back to it
+labelled with its host. After reading the traveller's fields, a world SHOULD remove them from its
+address (`history.replaceState`), keeping its own parameters.
+
+## 4. Feature two: the traveller's identity travels
+
+| Parameter | Meaning |
+|---|---|
+| `warp` | Protocol version. Its presence means "arriving through a portal". |
+| `from` | Where the traveller left, to come back to: absolute HTTPS (or `http://localhost` in development). |
+| `name` | Display name: letters, digits, spaces and `._-`, at most 24 characters. |
+| `color` | The traveller's ring colour, 6 hex digits without `#`. |
+| `speed` | Speed at the portal, 0 to 1, so the arrival can match it. |
+
+```
+https://example.org/neon-garden/?warp=0.0.1&from=https%3A%2F%2Fatlas.example%2F&name=Paul&color=38bdf8&speed=0.6
+```
+
+- A world SHOULD show the traveller with this name and colour, and SHOULD pass them on in its own
+  portals, replacing `from` with its own address.
+- A world MAY remember the identity on its own origin (for example `localStorage`), and MUST NOT send it
+  anywhere else.
+- `from` MAY carry the departing world's own state (where the portal was) and MUST NOT carry secrets,
+  tokens or tracking identifiers. Before sending, a world SHOULD remove any arrival fields from it.
+- Identity in 0.0.1 is **declared, not proven**: anyone can type any name. Verified identity is on the
+  roadmap.
+
+## 5. Feature three: copresence
+
+Travellers in the same world MAY see each other through a relay channel named `world:<origin><path>`.
+
+- **Join**: the traveller announces `{ name, color, v }` under a key made for this visit only (a random
+  UUID, never stored or reused).
+- **State**: at most 10 messages a second, only when something changed:
+  `{ k: <visit key>, p: [x, y, z], y: <yaw in radians> }`, in the world's own units.
+- **Leave**: closing the page ends the presence.
+- **Alone**: a traveller MAY travel alone at any time: they stop sharing and stop seeing others. The
+  choice is remembered with their identity.
+- **Counting**: to show which worlds are busy, a world MAY also join a lobby channel with only
+  `{ w: <host> }` under a visit key: no name, no position.
+
+Receivers MUST validate every message (three finite numbers, clamped; names cleaned; colours
+`#rrggbb`), MUST NOT render names as HTML, and SHOULD draw at most a few dozen travellers (the nearest)
+while saying how many are there. Names and positions are relayed live, never stored. A world MUST NOT
+attach anything else to these messages.
+
+## 6. Safety and privacy
+
+- Every parameter and message comes from someone else: check types and lengths, never insert as HTML,
+  never evaluate.
+- Only follow `from` addresses with `https:` (or `http://localhost` in development), and show their host.
+- No cookies, tokens, analytics or device identifiers in portal links or relay messages.
+- A hub MUST only list worlds whose manifest it fetched and validated, MUST respect `rating`, and SHOULD
+  have a person review every world before it is listed, and a way to report one.
+
+## 7. Compatibility
+
+Worlds of the 2025 Vibe Jam portals use `portal=true`, `ref`, `username`, `color` and `speed`. A world
+SHOULD read them too (`ref` as `from`, `username` as `name`) so the networks connect. Implementations of
+0.0.1 accept manifests marked with the earlier drafts `0.1` and `0.2`.
+
+## 8. Versioning
+
+Additions that older worlds can ignore keep the version's meaning; changing the meaning of a field
+needs a new version. Proposals go through issues and pull requests on this repository.

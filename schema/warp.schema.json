@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Paulhb7/warp-protocol/schema/warp.schema.json",
+  "title": "Agentic Open Warp Protocol \u00b7 world manifest v0.0.1",
+  "type": "object",
+  "required": [
+    "warp",
+    "name",
+    "entry",
+    "rating",
+    "arrival"
+  ],
+  "properties": {
+    "warp": {
+      "enum": [
+        "0.0.1",
+        "0.1",
+        "0.2"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "entry": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^(https://|http://localhost)"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 280
+    },
+    "author": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "preview": {
+      "type": "object",
+      "properties": {
+        "image": {
+          "type": "string",
+          "format": "uri"
+        },
+        "video": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "tags": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]+$"
+      }
+    },
+    "rating": {
+      "enum": [
+        "everyone",
+        "teen",
+        "mature"
+      ]
+    },
+    "license": {
+      "type": "string"
+    },
+    "arrival": {
+      "type": "object",
+      "required": [
+        "returnPortal"
+      ],
+      "properties": {
+        "returnPortal": {
+          "type": "boolean"
+        },
+        "hotkey": {
+          "type": "string"
+        },
+        "copresence": {
+          "type": "boolean"
+        },
+        "accepts": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "name",
+              "color",
+              "speed"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
