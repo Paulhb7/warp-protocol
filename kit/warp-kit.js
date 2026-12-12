@@ -42,12 +42,12 @@ export function departUrl(entry, { name, color, speed = 0, from = location.href 
 }
 
 const CSS = `
-.warpkit-pill{position:fixed;left:16px;bottom:16px;z-index:2147483000;display:flex;gap:8px;align-items:center;padding:7px 11px;background:rgba(1,4,12,.6);border:1px solid rgba(159,211,255,.35);color:#e8f1ff;font:500 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.25em;text-transform:uppercase;cursor:pointer;backdrop-filter:blur(6px)}
-.warpkit-pill kbd{font:inherit;padding:2px 5px;border:1px solid rgba(159,211,255,.5);letter-spacing:0}
+.warpkit-pill{position:fixed;left:16px;bottom:16px;z-index:2147483000;display:flex;gap:8px;align-items:center;padding:7px 13px;border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18);background:rgba(1,4,12,.6);border:1px solid rgba(159,211,255,.35);color:#e8f1ff;font:500 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.25em;text-transform:uppercase;cursor:pointer;backdrop-filter:blur(6px)}
+.warpkit-pill kbd{font:inherit;padding:2px 6px;border:1px solid rgba(159,211,255,.5);border-radius:6px;letter-spacing:0}
 .warpkit-pill .n{color:#9fd3ff}
 .warpkit-pill .v{color:rgba(232,241,255,.65);border-left:1px solid rgba(159,211,255,.3);padding-left:8px;letter-spacing:.15em}
-.warpkit-toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:2147483000;padding:9px 14px;background:rgba(1,4,12,.7);border:1px solid rgba(159,211,255,.4);color:#e8f1ff;font:11px ui-monospace,Menlo,monospace;letter-spacing:.12em;display:flex;gap:12px;align-items:center;backdrop-filter:blur(6px)}
-.warpkit-toast button{all:unset;cursor:pointer;color:#01040c;background:#e8f1ff;padding:4px 8px;letter-spacing:.2em;font-size:10px}
+.warpkit-toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:2147483000;padding:9px 16px;border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 8px 24px rgba(0,0,0,.3);background:rgba(1,4,12,.7);border:1px solid rgba(159,211,255,.4);color:#e8f1ff;font:11px ui-monospace,Menlo,monospace;letter-spacing:.12em;display:flex;gap:12px;align-items:center;backdrop-filter:blur(6px)}
+.warpkit-toast button{all:unset;cursor:pointer;color:#01040c;background:#e8f1ff;padding:4px 10px;border-radius:999px;letter-spacing:.2em;font-size:10px}
 .warpkit-ring{position:fixed;inset:0;z-index:2147483001;pointer-events:none}
 .warpkit-peer{position:fixed;transform:translate(-50%,-100%);z-index:2147482999;pointer-events:none;font:500 10px ui-monospace,Menlo,monospace;letter-spacing:.2em;text-transform:uppercase;color:#e8f1ff;text-shadow:0 2px 8px #000;white-space:nowrap}`;
 

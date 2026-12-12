@@ -12,8 +12,8 @@ function glow(THREE) {
   glowTexture = new THREE.CanvasTexture(c); return glowTexture;
 }
 
-export const LOOKS = ["classic", "hood", "hood-down", "visor", "scarf", "hat"];   // "classic" is the Traveller's own look
-export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111a28, backlight = false, look = "classic" } = {}) {
+export const LOOKS = ["first", "classic", "hood", "hood-down", "visor", "scarf", "hat"];   // "first" is the Traveller's own look
+export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111a28, backlight = false, look = "first" } = {}) {
   const tint = new THREE.Color(color);
   // night-blue cloth with a rim of light in the traveller's colour: it reads from every side, never a
   // black hole, and works in worlds with or without lights
@@ -29,6 +29,7 @@ export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111
   };
   const group = new THREE.Group(), body = new THREE.Group(); group.add(body);
   // a long cloak flaring to a hem with soft folds
+  if (look !== "first") {
   const cloakGeo = new THREE.LatheGeometry([[0, 0.02], [0.33, 0.0], [0.31, 0.12], [0.27, 0.45], [0.22, 0.8], [0.19, 1.05], [0.2, 1.18], [0.17, 1.3], [0.1, 1.37], [0, 1.39]].map(([x, y]) => new THREE.Vector2(x, y)), 40);
   const pos = cloakGeo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
@@ -38,6 +39,7 @@ export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111
   }
   cloakGeo.computeVertexNormals();
   body.add(new THREE.Mesh(cloakGeo, mat));
+  }
   // The head, in one of five looks (`look`): soft hood, hood down, visor helmet, scarf, wanderer's hat.
   const hoodMat = mat.clone(); hoodMat.side = THREE.DoubleSide; hoodMat.onBeforeCompile = mat.onBeforeCompile;
   const glowMat = new THREE.MeshBasicMaterial({ color: tint.clone().multiplyScalar(1.6), toneMapped: false });
@@ -47,7 +49,12 @@ export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111
   const head = (r = 0.105) => add(new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mat), 0, 1.53, 0);
   const shadowFace = () => add(new THREE.Mesh(new THREE.SphereGeometry(0.098, 16, 12), new THREE.MeshBasicMaterial({ color: 0x02040a })), 0, 1.52, -0.01);
   const scarfParts = [];
-  if (look === "classic") {
+  if (look === "first") {
+    // the very first Traveller, from the vision's prototype: a plain cloak, a round head, a rounded hood
+    body.add(lathe([[0, 0], [0.34, 0.02], [0.3, 0.35], [0.23, 0.8], [0.2, 1.12], [0.2, 1.24], [0.12, 1.36], [0, 1.4]], mat, 24));
+    head(0.13);
+    const hood = new THREE.Mesh(new THREE.SphereGeometry(0.14, 20, 14), mat); hood.scale.set(1, 0.9, 1.15); add(hood, 0, 1.55, 0.04);
+  } else if (look === "classic") {
     // the first Traveller: shoulders, a small head under a soft hood that falls back; cloth all round
     const mantle = new THREE.Mesh(new THREE.SphereGeometry(0.25, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), mat); mantle.scale.set(1.12, 0.55, 0.8); add(mantle, 0, 1.2, 0);
     head(0.105).position.set(0, 1.5, -0.01);
@@ -96,7 +103,10 @@ export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111
     shoulders();
   }
   const arms = [];
-  for (const s of [-1, 1]) {
+  if (look === "first") for (const s of [-1, 1]) {   // its thin arms
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.5, 4, 8), mat); arm.position.set(s * 0.25, 0.95, 0); arm.rotation.z = s * 0.18; body.add(arm); arms.push(arm);
+  }
+  else for (const s of [-1, 1]) {
     const arm = new THREE.Group(); arm.position.set(s * 0.24, 1.2, 0); body.add(arm); arms.push(arm);
     const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.085, 0.62, 10), mat); sleeve.position.y = -0.31; sleeve.rotation.z = s * 0.1; arm.add(sleeve);
     const hand = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), mat); hand.position.set(s * 0.03, -0.66, 0); arm.add(hand);
