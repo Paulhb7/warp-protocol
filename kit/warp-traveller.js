@@ -12,9 +12,20 @@ function glow(THREE) {
   glowTexture = new THREE.CanvasTexture(c); return glowTexture;
 }
 
-export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x03060d, backlight = true } = {}) {
+export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111a28, backlight = false } = {}) {
   const tint = new THREE.Color(color);
-  const mat = new THREE.MeshBasicMaterial({ color: ink });
+  // night-blue cloth with a rim of light in the traveller's colour: it reads from every side, never a
+  // black hole, and works in worlds with or without lights
+  const mat = new THREE.MeshStandardMaterial({ color: ink, roughness: 0.6, metalness: 0.15 });
+  const rimColor = { value: tint.clone().lerp(new THREE.Color(0x9fd3ff), 0.35) };
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.rimColor = rimColor;
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform vec3 rimColor;")
+      .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+        float rim = pow(1.0 - max(dot(normal, normalize(vViewPosition)), 0.0), 2.4);
+        totalEmissiveRadiance += rimColor * rim * 1.5 + vec3(0.025, 0.035, 0.06);`);
+  };
   const group = new THREE.Group(), body = new THREE.Group(); group.add(body);
   // a long cloak flaring to a hem with soft folds
   const cloakGeo = new THREE.LatheGeometry([[0, 0.02], [0.33, 0.0], [0.31, 0.12], [0.27, 0.45], [0.22, 0.8], [0.19, 1.05], [0.2, 1.18], [0.17, 1.3], [0.1, 1.37], [0, 1.39]].map(([x, y]) => new THREE.Vector2(x, y)), 40);
@@ -53,7 +64,7 @@ export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x030
   let phase = Math.random() * 10;
   return {
     group,
-    setColor(next) { tint.set(next); ringMat.color.copy(tint).multiplyScalar(2.2); light.material.color.copy(tint); pool.material.color.copy(tint); back?.material.color.copy(tint).lerp(new THREE.Color(0x9fd3ff), 0.5); },
+    setColor(next) { tint.set(next); rimColor.value.copy(tint).lerp(new THREE.Color(0x9fd3ff), 0.35); ringMat.color.copy(tint).multiplyScalar(2.2); light.material.color.copy(tint); pool.material.color.copy(tint); back?.material.color.copy(tint).lerp(new THREE.Color(0x9fd3ff), 0.5); },
     update(dt, t, speed = 0) {
       phase += dt * (2 + speed * 3.2);
       const m = Math.min(1, speed);
