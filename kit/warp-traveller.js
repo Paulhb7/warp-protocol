@@ -37,10 +37,17 @@ export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111
   }
   cloakGeo.computeVertexNormals();
   body.add(new THREE.Mesh(cloakGeo, mat));
-  const mantle = new THREE.Mesh(new THREE.SphereGeometry(0.25, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), mat); mantle.scale.set(1.12, 0.55, 0.8); mantle.position.y = 1.2; body.add(mantle);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.105, 16, 12), mat); head.position.set(0, 1.5, -0.01); body.add(head);
-  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 12), mat); hood.scale.set(1, 1.02, 1.2); hood.position.set(0, 1.52, 0.035); body.add(hood);
-  const fall = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.28, 10), mat); fall.position.set(0, 1.42, 0.13); fall.rotation.x = 0.5; body.add(fall);
+  // the hood: wraps the head, open at the front on a face in shadow, its tip falling softly down the back
+  const hoodMat = mat.clone(); hoodMat.side = THREE.DoubleSide; hoodMat.onBeforeCompile = mat.onBeforeCompile;
+  const gap = 1.35;   // the opening, centred on the front (-z)
+  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.15, 28, 18, Math.PI * 1.5 + gap / 2, Math.PI * 2 - gap, 0, Math.PI * 0.8), hoodMat);
+  hood.scale.set(0.96, 1.12, 1.1); hood.position.set(0, 1.52, 0.03); body.add(hood);
+  const face = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), new THREE.MeshBasicMaterial({ color: 0x02040a })); face.position.set(0, 1.5, -0.005); body.add(face);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.3, 14, 1, true), hoodMat);
+  tip.position.set(0, 1.36, 0.17); tip.rotation.x = 2.95; body.add(tip);   // lying down the back, never up
+  // a soft cowl, in one piece from the hood down to the shoulders: no collar, no neck
+  const cowl = new THREE.Mesh(new THREE.LatheGeometry([[0.13, 1.47], [0.15, 1.41], [0.19, 1.34], [0.25, 1.26], [0.29, 1.19], [0.3, 1.13]].map(([x, y]) => new THREE.Vector2(x, y)), 40), hoodMat);
+  cowl.scale.set(1, 1, 0.82); body.add(cowl);
   const arms = [];
   for (const s of [-1, 1]) {
     const arm = new THREE.Group(); arm.position.set(s * 0.24, 1.2, 0); body.add(arm); arms.push(arm);
