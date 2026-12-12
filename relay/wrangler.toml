@@ -1,0 +1,21 @@
+# The Warp · reference copresence relay. Deploy on your own Cloudflare account: npx wrangler deploy
+name = "warp-relay"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Comma-separated exact origins allowed to open a room, e.g. "https://my-world.example". Empty: any origin.
+ALLOWED_ORIGINS = ""
+# Travellers per room (SPEC.md §5).
+ROOM_SIZE = "20"
+# Sockets per world; beyond it a newcomer gets {"t":"full"} and is closed.
+MAX_PER_WORLD = "2000"
+
+[[durable_objects.bindings]]
+name = "WORLDS"
+class_name = "World"
+
+# SQLite-backed Durable Objects run on the Workers free plan. This relay never writes to storage.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["World"]

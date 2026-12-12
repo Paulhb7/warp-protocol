@@ -93,17 +93,26 @@ https://example.org/neon-garden/?warp=0.0.1&from=https%3A%2F%2Fatlas.example%2F&
 
 ## 5. Feature three: copresence
 
-Travellers in the same world MAY see each other through a relay channel named `world:<origin><path>`.
+Travellers in the same world MAY see each other through **the world's own relay**: each world that offers
+copresence hosts it (or pays for it), and declares it in its manifest as `arrival.relay: "wss://..."`.
+A world without a relay is still a world: its travellers are alone there. A hub hosts only its own spaces.
+The reference relay (`relay/` in this repository) deploys in one command on a Cloudflare account.
 
-- **Join**: the traveller announces `{ name, color, v }` under a key made for this visit only (a random
-  UUID, never stored or reused).
-- **State**: at most 10 messages a second, only when something changed:
-  `{ k: <visit key>, p: [x, y, z], y: <yaw in radians> }`, in the world's own units.
+- **Join**: `GET <relay>/v1/room?world=<origin><path>` as a WebSocket; the traveller says
+  `{ t: "hello", name, color, v }`. The relay answers `{ t: "welcome", id, room }`: it chooses the id (for
+  this visit only) and the room.
+- **Rooms**: a room holds at most 20 travellers; the relay puts a newcomer in the first room with space.
+  Travellers see the people in their room: `{ t: "peers", list }`, then `{ t: "join" }` and `{ t: "leave" }`.
+- **State**: `{ t: "state", p: [x, y, z], y: <yaw in radians> }` in the world's own units, at most 4 a
+  second and only when something changed. The relay sends each traveller one batched
+  `{ t: "tick", s: [[id, x, y, z, yaw], ...] }` at most 4 times a second, with the states that changed.
 - **Leave**: closing the page ends the presence.
 - **Alone**: a traveller MAY travel alone at any time: they stop sharing and stop seeing others. The
   choice is remembered with their identity.
-- **Counting**: to show which worlds are busy, a world MAY also join a lobby channel with only
-  `{ w: <host> }` under a visit key: no name, no position.
+- **Counting**: `GET <relay>/v1/count?world=<origin><path>` answers `{ travellers: n }` (no names), so a
+  hub can show which worlds are busy.
+- **Limits**: a relay MUST check every message (size, types, finite numbers, colours `#rrggbb`), MUST
+  limit how often each traveller sends, and MAY cap travellers per world and accept only its own origins.
 
 Receivers MUST validate every message (three finite numbers, clamped; names cleaned; colours
 `#rrggbb`), MUST NOT render names as HTML, and SHOULD draw at most a few dozen travellers (the nearest)

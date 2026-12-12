@@ -21,7 +21,7 @@ import { init } from "./warp-kit.js";
 const warp = init({
   nexus: "NEXUS_URL",          // given by the user; where the ring leads
   hotkey: "KeyP",              // pick a key the world does not already use (check its key handlers)
-  copresence: COPRESENCE,      // { url, key } given by the user, or false
+  copresence: COPRESENCE,      // the world's relay "wss://...", or false (see "Copresence" below)
   // Where an avatar of the local traveller should STAND, in the world's own units (feet on the
   // ground); called up to 10 times a second, keep it cheap.
   getState: () => ({ position: [player.x, groundY, player.z], yaw: player.yaw }),
@@ -42,6 +42,17 @@ const warp = init({
   shows its own arrival message or Back portal, pass `ui: { toast: false }` (the pill stays).
 - If the world already has its own portals that navigate, check `warp.leaving` before starting one, so
   two departures never race; keep the world's portals as they are otherwise.
+
+## Copresence: the world hosts its own relay
+
+Seeing other travellers needs a relay, and **each world hosts its own** (the Warp does not pay for other
+worlds). Ask the user whether they want copresence; if yes:
+1. Copy `relay/` from https://github.com/Paulhb7/warp-protocol into the project.
+2. Set `ALLOWED_ORIGINS` in its `wrangler.toml` to the world's origin.
+3. Ask the user to run `npx wrangler deploy` in `relay/` (they log in to their own Cloudflare account;
+   never ask for their credentials). It prints the relay's address, `https://warp-relay.<them>.workers.dev`.
+4. Use `wss://` + that host as `COPRESENCE`, and add `"relay": "wss://..."` to `arrival` in the manifest.
+Without a relay, set `copresence: false`: the portal and the identity still work.
 
 ## 3. Show the other travellers (only if copresence is on)
 

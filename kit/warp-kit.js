@@ -87,10 +87,20 @@ function openRing(color = "#9fd3ff", ms = 1100) {
  * @param {boolean} [options.sound] the ring's sound when leaving (default true; needs warp-sound.js next to the kit)
  * @param {boolean | { pill?: boolean, toast?: boolean, labels?: boolean }} [options.ui] what the kit draws (default: all).
  *   A world that already shows its own arrival message passes { toast: false }.
- * @param {{ url: string, key: string } | false} [options.copresence] the relay; false to stay alone
+ * @param {string | { url: string, key: string } | false} [options.copresence] the world's relay, "wss://...";
+ *   false to stay alone ({ url, key } of a Supabase project still works, from earlier drafts)
  * @param {() => ({ position: number[], yaw?: number } | null)} [options.getState] where the traveller is, in the world's own units
  * @param {(vec3: number[]) => ({ x: number, y: number } | null)} [options.project] world position → screen pixels, for peer labels
  */
+/** Copresence rooms (SPEC.md §5): at most ROOM_MAX travellers each; the rest open `~2`, `~3`, ... */
+export const ROOM_MAX = 20, ROOM_LIMIT = 50, STATE_EVERY_MS = 250;
+export const roomChannel = (base, n) => (n <= 1 ? base : `${base}~${n}`);
+/** Everyone orders a room the same way (time joined, then key): true when `key` is beyond the first `max`. */
+export function overflows(state, key, max = ROOM_MAX) {
+  const order = Object.entries(state ?? {}).map(([k, metas]) => [Number(metas?.[0]?.t) || 0, k]).sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1));
+  return order.findIndex(([, k]) => k === key) >= max;
+}
+
 export function init(options = {}) {
   const nexus = options.nexus ?? "https://the-warp.example/warp/";
   const hotkey = options.hotkey ?? "KeyP";
@@ -165,15 +175,34 @@ export function init(options = {}) {
   const labels = new Map();
   const visit = crypto.randomUUID(); // this visit only, never stored
   const roomName = `world:${location.origin}${location.pathname}`.slice(0, 200);
+  let roomIndex = 1, db = null, since = Date.now();   // since: when this traveller joined the room (keeps their place)
+  const presence = () => ({ name: me.name, color: me.color, v: VERSION, t: since });
+  const dropPeers = () => { for (const [key, p] of [...peers]) { peers.delete(key); labels.get(key)?.remove(); labels.delete(key); emit("leave", { key, ...p }); } };
   async function connect(config) {
     const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2.49.1");
-    const db = createClient(config.url, config.key, { auth: { persistSession: false } });
-    room = db.channel(roomName, { config: { presence: { key: visit }, broadcast: { self: false } } });
+    db = createClient(config.url, config.key, { auth: { persistSession: false } });
     lobby = db.channel("warp:lobby", { config: { presence: { key: crypto.randomUUID() } } }); // a number per world, nothing else
     lobby.subscribe((status) => { if (status === "SUBSCRIBED") lobby.track({ w: location.host.toLowerCase() }); });
-    room.on("presence", { event: "sync" }, () => {
-      if (me.solo) return;
-      const state = room.presenceState();
+    joinRoom(1);
+    let last = "";
+    timer = setInterval(() => { // at most 4 updates a second, and only when something moved
+      if (me.solo || !room) return;
+      const s = options.getState?.();
+      if (!s?.position || s.position.length !== 3 || !s.position.every(Number.isFinite)) return;
+      const payload = { k: visit, p: s.position.map((v) => +v.toFixed(3)), y: +(s.yaw ?? 0).toFixed(3) };
+      const sig = JSON.stringify(payload);
+      if (sig !== last) { last = sig; room.send({ type: "broadcast", event: "state", payload }); }
+    }, STATE_EVERY_MS);
+  }
+  function joinRoom(n) {
+    roomIndex = n; since = Date.now();
+    const r = (room = db.channel(roomChannel(roomName, n), { config: { presence: { key: visit }, broadcast: { self: false } } }));
+    r.on("presence", { event: "sync" }, () => {
+      if (me.solo || r !== room) return;
+      const state = r.presenceState();
+      if (state[visit] && n < ROOM_LIMIT && overflows(state, visit)) {   // the room is full: on to the next one
+        room = null; dropPeers(); r.untrack().finally(() => db.removeChannel(r)); joinRoom(n + 1); return;
+      }
       for (const [key, metas] of Object.entries(state)) {
         if (key === visit || peers.has(key)) continue;
         const m = metas[0] ?? {};
@@ -184,34 +213,68 @@ export function init(options = {}) {
       emit("count", peers.size + 1);
       if (pill) pill.querySelector(".n").textContent = peers.size ? `${peers.size + 1} here` : "";
     });
-    room.on("broadcast", { event: "state" }, ({ payload }) => {
-      const p = !me.solo && peers.get(payload?.k);
+    r.on("broadcast", { event: "state" }, ({ payload }) => {
+      const p = !me.solo && r === room && peers.get(payload?.k);
       const pos = payload?.p;
       if (!p || !Array.isArray(pos) || pos.length !== 3 || !pos.every(Number.isFinite)) return;
       p.state = { position: pos.map((v) => Math.max(-1e6, Math.min(1e6, v))), yaw: Number.isFinite(payload.y) ? payload.y : 0 };
       p.at = performance.now();
       emit("state", { key: payload.k, ...p });
     });
-    room.subscribe((status) => { if (status === "SUBSCRIBED" && !me.solo) room.track({ name: me.name, color: me.color, v: VERSION }); });
-    let last = "";
-    timer = setInterval(() => { // at most 10 updates a second, and only when something moved
-      if (me.solo) return;
-      const s = options.getState?.();
-      if (!s?.position || s.position.length !== 3 || !s.position.every(Number.isFinite)) return;
-      const payload = { k: visit, p: s.position.map((v) => +v.toFixed(3)), y: +(s.yaw ?? 0).toFixed(3) };
-      const sig = JSON.stringify(payload);
-      if (sig !== last) { last = sig; room.send({ type: "broadcast", event: "state", payload }); }
-    }, 100);
+    r.subscribe((status) => { if (status === "SUBSCRIBED" && !me.solo && r === room) r.track(presence()); });
   }
-  if (options.copresence) connect(options.copresence).catch(() => {});
+  // ---------------------------------------------------------------- copresence through a Warp relay
+  // `copresence: "wss://relay.example"`: the world's own relay (relay/ in the protocol repository). The
+  // relay assigns rooms of 20 and ids, batches states at 4 Hz and checks everything; nothing is stored.
+  let relay = null, relayUrl = null, relayRetry = 1000, relayIds = new Map(), relayTimer = null;
+  function connectRelay(url) {
+    relayUrl = url;
+    if (me.solo || relay) return;
+    const world = `${location.origin}${location.pathname}`.slice(0, 200);
+    const ws = (relay = new WebSocket(`${url.replace(/\/+$/, "")}/v1/room?world=${encodeURIComponent(world)}`));
+    ws.onopen = () => { relayRetry = 1000; ws.send(JSON.stringify({ t: "hello", name: me.name, color: me.color, v: VERSION })); };
+    const addPeer = (m) => {
+      if (typeof m?.id !== "string" || peers.has(m.id)) return;
+      const peer = { name: clean(String(m.name ?? ""), 24) || "Traveller", color: HEX.test(m.color ?? "") ? m.color : "#9fd3ff", state: null, at: performance.now() };
+      peers.set(m.id, peer); emit("join", { key: m.id, ...peer });
+    };
+    const countNow = () => { emit("count", peers.size + 1); if (pill) pill.querySelector(".n").textContent = peers.size ? `${peers.size + 1} here` : ""; };
+    ws.onmessage = (e) => {
+      let m; try { m = JSON.parse(e.data); } catch { return; }
+      if (m.t === "welcome") { roomIndex = Number(m.room) || 1; }
+      else if (m.t === "peers" && Array.isArray(m.list)) { m.list.forEach(addPeer); countNow(); }
+      else if (m.t === "join") { addPeer(m); countNow(); }
+      else if (m.t === "leave") { const p = peers.get(m.id); if (p) { peers.delete(m.id); labels.get(m.id)?.remove(); labels.delete(m.id); emit("leave", { key: m.id, ...p }); countNow(); } }
+      else if (m.t === "tick" && Array.isArray(m.s)) for (const row of m.s) {
+        const [id, x, y, z, yaw] = Array.isArray(row) ? row : [];
+        const p = peers.get(id); if (!p || ![x, y, z].every(Number.isFinite)) continue;
+        p.state = { position: [x, y, z].map((v) => Math.max(-1e6, Math.min(1e6, v))), yaw: Number.isFinite(yaw) ? yaw : 0 }; p.at = performance.now();
+        emit("state", { key: id, ...p });
+      }
+      else if (m.t === "full") relayUrl = null;   // the world is full: travel alone, do not retry
+    };
+    ws.onclose = () => { if (relay === ws) relay = null; dropPeers(); countNow(); if (relayUrl && !me.solo) setTimeout(() => connectRelay(relayUrl), (relayRetry = Math.min(relayRetry * 2, 30000))); };
+    let last = "";
+    clearInterval(relayTimer);
+    relayTimer = setInterval(() => {   // at most 4 states a second, only when something moved
+      if (me.solo || relay !== ws || ws.readyState !== 1) return;
+      const st = options.getState?.();
+      if (!st?.position || st.position.length !== 3 || !st.position.every(Number.isFinite)) return;
+      const msg = JSON.stringify({ t: "state", p: st.position.map((v) => +v.toFixed(3)), y: +(st.yaw ?? 0).toFixed(3) });
+      if (msg !== last) { last = msg; ws.send(msg); }
+    }, STATE_EVERY_MS);
+  }
+  if (typeof options.copresence === "string" && /^wss?:\/\//.test(options.copresence)) connectRelay(options.copresence);
+  else if (options.copresence) connect(options.copresence).catch(() => {});   // a Supabase project: { url, key } (earlier drafts)
   /** Travel alone (nobody sees you, you see nobody) or be visible again; remembered for every world. */
   async function setSolo(solo) {
     me.solo = Boolean(solo); save(); pill?.showSolo?.();
     if (me.solo) {
-      for (const [key, p] of [...peers]) { peers.delete(key); labels.get(key)?.remove(); labels.delete(key); emit("leave", { key, ...p }); }
+      dropPeers();
       emit("count", 1); if (pill) pill.querySelector(".n").textContent = "";
       await room?.untrack();
-    } else await room?.track({ name: me.name, color: me.color, v: VERSION });
+      const ws = relay; relay = null; ws?.close(1000);
+    } else { await room?.track(presence()); if (relayUrl) connectRelay(relayUrl); }
   }
 
   // Peer labels for worlds that only give a projection (worlds that draw avatars can skip this).
@@ -232,6 +295,8 @@ export function init(options = {}) {
 
   return {
     version: VERSION,
+    /** Which copresence room this traveller is in (1, 2, ...: SPEC.md §5). */
+    get room() { return roomIndex; },
     arrival,
     traveller: me,
     openPortal,
@@ -243,6 +308,7 @@ export function init(options = {}) {
     on: (event, fn) => { listeners[event]?.add(fn); return () => listeners[event]?.delete(fn); },
     destroy() {
       removeEventListener("keydown", onKey); clearInterval(timer); cancelAnimationFrame(raf);
+      relayUrl = null; clearInterval(relayTimer); relay?.close(1000);
       room?.unsubscribe(); lobby?.unsubscribe(); pill?.remove(); labels.forEach((el) => el.remove());
     },
   };

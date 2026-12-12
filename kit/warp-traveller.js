@@ -12,6 +12,143 @@ function glow(THREE) {
   glowTexture = new THREE.CanvasTexture(c); return glowTexture;
 }
 
+// The Traveller in 3D (traveller.glb next to this file: a hooded traveller in a night-blue cloak, rigged,
+// with a walk). Load it once; every Traveller made afterwards uses it, its embroidered trim in its own
+// colour. Without it (or if it fails to load) Travellers are the light silhouette below.
+//   await loadTravellerModel({ loader: new GLTFLoader().setDRACOLoader(draco), clone: SkeletonUtils.clone, THREE });
+let model = null;
+const ARMS = ["LeftArm", "RightArm", "LeftForeArm", "RightForeArm"];
+export const HEIGHT = 2.8;   // the 3D Traveller's height in metres: tall, so they read well beside the rings
+export const ARM_OPEN = 0.24;  // radians the arms hang away from the body
+// the wrists: the model has no finger bones, so the hands are turned and sized to read as relaxed
+export const HAND = { tilt: 0, turn: 1.35, bend: 0.1, size: 0.85 };
+// The cloak's cloth: how much lighter, which tint, and a sheen of light on its edges (fresnel), in the
+// traveller's colour or in its own. "indigo" is the default; "night" is the model as made; "dusk" a lighter blue.
+export const CLOAKS = {
+  night: { gain: 1, tint: [1, 1, 1], sheen: 0, own: 0 },
+  dusk: { gain: 2.4, tint: [0.92, 1.0, 1.12], sheen: 0.5, own: 0 },
+  indigo: { gain: 2.1, tint: [1.2, 0.95, 1.5], sheen: 0.9, own: 1 },
+};
+// The wind: one for every Traveller in the page, which lifts the cloak (more at the hem than at the
+// shoulders) in gusts. setWind({ strength: 0 }) for still air.
+const wind = { windTime: { value: 0 }, windDir: { value: null }, windStrength: { value: 1 }, windBase: { value: 0 }, windHeight: { value: 1 } };
+export function setWind({ direction, strength } = {}) { if (direction && wind.windDir.value) wind.windDir.value.set(...direction).normalize(); if (Number.isFinite(strength)) wind.windStrength.value = strength; }
+let cloakStyle = "indigo";   // the Traveller's cloak: indigo, its edges lit in the traveller's colour
+export function setCloakStyle(name) { if (CLOAKS[name]) cloakStyle = name; }
+export async function loadTravellerModel({ loader, clone, THREE, url = new URL("./traveller.glb", import.meta.url).href, timeout = 8000 }) {
+  try {
+    const gltf = await Promise.race([loader.loadAsync(url), new Promise((_, no) => setTimeout(() => no(new Error("timeout")), timeout))]);
+    const clip = gltf.animations[0];
+    // measure it once, standing, to stand it 1.7 m tall with its feet on the ground
+    const probe = clone(gltf.scene), mixer = new THREE.AnimationMixer(probe);
+    if (clip) { mixer.clipAction(clip).play(); mixer.update(0); }
+    probe.updateMatrixWorld(true);
+    const box = new THREE.Box3();
+    probe.traverse((o) => {   // a skinned mesh is measured posed by its skeleton
+      if (o.isSkinnedMesh) { o.computeBoundingBox(); box.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld)); }
+      else if (o.isMesh) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); }
+    });
+    const k = HEIGHT / Math.max(0.01, box.max.y - box.min.y);
+    // the arms' mean pose over the walk, to swing them wider than the cloak lets them show
+    const armMean = {}, armFwd = {}, armStand = {}, armOut = {};
+    if (clip) for (const name of ARMS) {
+      const bone = probe.getObjectByName(name); if (!bone) continue;
+      const sum = new THREE.Vector4(), q = new THREE.Quaternion();
+      for (let i = 0; i < 12; i++) { mixer.setTime((i / 12) * clip.duration); q.copy(bone.quaternion); if (i && q.dot(armMean[name] ?? bone.quaternion) < 0) q.set(-q.x, -q.y, -q.z, -q.w); sum.add(new THREE.Vector4(q.x, q.y, q.z, q.w)); armMean[name] ??= q.clone(); }
+      sum.normalize(); armMean[name] = new THREE.Quaternion(sum.x, sum.y, sum.z, sum.w);
+    }
+    // how fast the walk moves over the ground (metres a second at full size), so feet never slide
+    let stride = 0;
+    if (clip) {
+      const lf = probe.getObjectByName("LeftFoot"), rf = probe.getObjectByName("RightFoot"), a = new THREE.Vector3(), b = new THREE.Vector3();
+      for (let i = 0; lf && rf && i < 48; i++) { mixer.setTime((i / 48) * clip.duration); probe.updateMatrixWorld(true); lf.getWorldPosition(a); rf.getWorldPosition(b); stride = Math.max(stride, Math.abs(a.z - b.z), Math.abs(a.x - b.x)); }
+    }
+    const pace = clip && stride ? (2 * stride * k) / clip.duration : 1.3;   // two steps a cycle
+    // standing: the moment of the walk where the feet pass each other under the body, arms by the sides
+    let standT = 0;
+    if (clip) {
+      const lf = probe.getObjectByName("LeftFoot"), rf = probe.getObjectByName("RightFoot"), a = new THREE.Vector3(), b = new THREE.Vector3();
+      let best = Infinity;
+      for (let i = 0; i < 48; i++) {
+        const tt = (i / 48) * clip.duration; mixer.setTime(tt); probe.updateMatrixWorld(true);
+        if (!lf || !rf) break;
+        lf.getWorldPosition(a); rf.getWorldPosition(b); const d = Math.hypot(a.z - b.z, a.y - b.y);
+        if (d < best) { best = d; standT = tt; }
+      }
+      // the rotation that lifts each upper arm outward, sideways from the body, in the arm's own frame
+      mixer.setTime(standT); probe.updateMatrixWorld(true);
+      for (const name of ["LeftArm", "RightArm"]) {
+        const bone = probe.getObjectByName(name); if (!bone) continue;
+        const side = Math.sign(bone.getWorldPosition(new THREE.Vector3()).x) || 1;
+        const parent = bone.parent.getWorldQuaternion(new THREE.Quaternion());
+        const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), side * ARM_OPEN);
+        armOut[name] = parent.clone().invert().multiply(turn).multiply(parent);
+      }
+      for (const name of ARMS) {   // the arms at that moment, and a little later, for a gentle sway at rest
+        const bone = probe.getObjectByName(name); if (!bone) continue;
+        mixer.setTime(standT); armStand[name] = bone.quaternion.clone();
+        mixer.setTime(standT + clip.duration * 0.12); armFwd[name] = bone.quaternion.clone();
+      }
+    }
+    wind.windDir.value ??= new THREE.Vector3(0.8, 0, -0.6).normalize();
+    wind.windBase.value = box.min.y; wind.windHeight.value = Math.max(0.01, box.max.y - box.min.y);
+    model = { scene: gltf.scene, clip, clone, k, armMean, armFwd, armStand, armOut, standT, pace, offset: new THREE.Vector3(-(box.min.x + box.max.x) / 2 * k, -box.min.y * k, -(box.min.z + box.max.z) / 2 * k) };
+    return true;
+  } catch { return false; }
+}
+export const hasTravellerModel = () => Boolean(model);
+
+function modelBody(THREE, tint) {
+  const fit = new THREE.Group(), figure = model.clone(model.scene);
+  fit.scale.setScalar(model.k); fit.position.copy(model.offset); fit.add(figure);
+  const holder = new THREE.Group(); holder.rotation.y = Math.PI; holder.add(fit);   // the model faces +z; Travellers face -z
+  const trimColor = { value: tint }, c = CLOAKS[cloakStyle];
+  const cloak = { gain: { value: c.gain }, cloakTint: { value: new THREE.Vector3(...c.tint) }, sheen: { value: c.sheen }, own: { value: c.own } };
+  figure.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = false;
+    o.frustumCulled = false;   // a skinned walk moves outside its bind bounds: never cull it by mistake
+    o.material = o.material.clone();
+    o.material.onBeforeCompile = (sh) => {   // the light cyan trim of the cloth, in the traveller's colour
+      sh.uniforms.trimColor = trimColor; Object.assign(sh.uniforms, cloak, wind);
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nuniform float windTime, windStrength, windBase, windHeight; uniform vec3 windDir;")
+        .replace("#include <skinning_vertex>", `#include <skinning_vertex>
+          {   // the cloak in the wind: the hem moves most, the shoulders hardly; the feet stay put
+            float h = clamp((transformed.y - windBase) / windHeight, 0.0, 1.0);
+            float reach = pow(1.0 - h, 1.6) * smoothstep(0.02, 0.1, h);
+            vec3 dir = normalize(transpose(mat3(modelMatrix)) * windDir);   // rotation and uniform scale: the transpose undoes the turn
+            float gust = 0.55 + 0.45 * sin(windTime * 0.7 + transformed.x * 0.0) * sin(windTime * 0.31 + 1.3);
+            float flutter = sin(windTime * 3.1 + transformed.y * 9.0 / windHeight + transformed.x * 7.0 / windHeight) * 0.35
+                          + sin(windTime * 5.3 + transformed.z * 11.0 / windHeight) * 0.2;
+            transformed += dir * windHeight * 0.08 * windStrength * reach * (gust + flutter * 0.5);
+            transformed.y += windHeight * 0.012 * windStrength * reach * flutter;
+          }`);
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 trimColor, cloakTint; uniform float gain, sheen, own;")
+        .replace("#include <map_fragment>", `#include <map_fragment>
+          float trimMask = smoothstep(0.32, 0.55, diffuseColor.b) * smoothstep(0.06, 0.2, diffuseColor.b - diffuseColor.r) * smoothstep(0.3, 0.55, diffuseColor.g);
+          vec3 trimmed = trimColor * (0.55 + dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)));
+          diffuseColor.rgb = mix(min(diffuseColor.rgb * gain * cloakTint, vec3(1.0)), trimmed, trimMask);`)
+        .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+          float edgeLight = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0);
+          vec3 sheenColor = mix(vec3(0.62, 0.72, 1.0), trimColor, own);
+          totalEmissiveRadiance = trimColor * trimMask * 1.4 + diffuseColor.rgb * 0.06 + sheenColor * edgeLight * sheen * (1.0 - trimMask);`);
+    };
+    o.material.customProgramCacheKey = () => "warp-traveller-cloak-wind";
+  });
+  const mixer = new THREE.AnimationMixer(figure);
+  // standing: the walk held at the moment the feet pass (arms by the sides), blended with the walk
+  let walk = null, stand = null;
+  if (model.clip) {
+    walk = mixer.clipAction(model.clip); walk.play(); walk.time = Math.random() * model.clip.duration; walk.setEffectiveWeight(0);
+    stand = mixer.clipAction(model.clip.clone()); stand.play(); stand.timeScale = 0; stand.time = model.standT;
+  }
+  const arms = Object.entries(model.armMean ?? {}).map(([name, mean]) => ({ bone: figure.getObjectByName(name), mean, fwd: model.armFwd[name], rest: new THREE.Quaternion(), bind: figure.getObjectByName(name)?.quaternion.clone(), fore: /ForeArm/.test(name), still: model.armStand[name], out: model.armOut[name], side: /Left/.test(name) ? 1 : -1 })).filter((a) => a.bone);
+  // no finger bones: turn the wrists so the palms face the thighs, fingers falling naturally
+  const hands = ["LeftHand", "RightHand"].map((name) => figure.getObjectByName(name)).filter(Boolean)
+    .map((bone) => ({ bone, base: bone.quaternion.clone(), animated: Boolean(model.clip?.tracks.some((tr) => tr.name.startsWith(`${bone.name}.quaternion`))), turn: new THREE.Quaternion().setFromEuler(new THREE.Euler(HAND.tilt, (/Left/.test(bone.name) ? 1 : -1) * HAND.turn, (/Left/.test(bone.name) ? 1 : -1) * HAND.bend)) }));
+  return { holder, fit, mixer, walk, stand, arms, hands, seed: Math.random() * 10 };
+}
+
 export const LOOKS = ["ink", "hood", "first", "classic", "hood-down", "visor", "scarf", "hat"];   // "ink" is the Traveller's own look
 export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111a28, backlight = false, look = "ink" } = {}) {
   const tint = new THREE.Color(color);
@@ -29,8 +166,10 @@ export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111
         totalEmissiveRadiance += rimColor * rim * 1.5 + vec3(0.025, 0.035, 0.06);`);
   };
   const group = new THREE.Group(), body = new THREE.Group(); group.add(body);
+  const figure = model && look === "ink" ? modelBody(THREE, tint) : null;   // the 3D Traveller, when loaded
+  if (figure) body.add(figure.holder);
   // a long cloak flaring to a hem with soft folds
-  if (look !== "first" && look !== "ink") {
+  if (!figure && look !== "first" && look !== "ink") {
   const cloakGeo = new THREE.LatheGeometry([[0, 0.02], [0.33, 0.0], [0.31, 0.12], [0.27, 0.45], [0.22, 0.8], [0.19, 1.05], [0.2, 1.18], [0.17, 1.3], [0.1, 1.37], [0, 1.39]].map(([x, y]) => new THREE.Vector2(x, y)), 40);
   const pos = cloakGeo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
@@ -50,7 +189,8 @@ export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111
   const head = (r = 0.105) => add(new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mat), 0, 1.53, 0);
   const shadowFace = () => add(new THREE.Mesh(new THREE.SphereGeometry(0.098, 16, 12), new THREE.MeshBasicMaterial({ color: 0x02040a })), 0, 1.52, -0.01);
   const scarfParts = [];
-  if (look === "first" || look === "ink") {
+  if (figure) {}
+  else if (look === "first" || look === "ink") {
     // the very first Traveller, from the vision's prototype: a plain cloak, a round head, a rounded hood
     body.add(lathe([[0, 0], [0.34, 0.02], [0.3, 0.35], [0.23, 0.8], [0.2, 1.12], [0.2, 1.24], [0.12, 1.36], [0, 1.4]], mat, 24));
     head(0.13);
@@ -104,7 +244,8 @@ export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111
     shoulders();
   }
   const arms = [];
-  if (look === "first" || look === "ink") for (const s of [-1, 1]) {   // its thin arms
+  if (figure) {}
+  else if (look === "first" || look === "ink") for (const s of [-1, 1]) {   // its thin arms
     const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.5, 4, 8), mat); arm.position.set(s * 0.25, 0.95, 0); arm.rotation.z = s * 0.18; body.add(arm); arms.push(arm);
   }
   else for (const s of [-1, 1]) {
@@ -114,9 +255,10 @@ export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111
   }
   // the ring of light, in the traveller's colour
   const ringMat = new THREE.MeshBasicMaterial({ color: tint.clone().multiplyScalar(2.2), toneMapped: false });
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.012, 8, 96), ringMat); ring.position.y = 1.0; body.add(ring);
+  const ringY = figure ? HEIGHT * 0.59 : 1.0;   // at the waist: higher on the tall 3D Traveller
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(figure ? HEIGHT * 0.2 : 0.44, 0.012, 8, 96), ringMat); ring.position.y = ringY; body.add(ring);
   const light = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow(THREE), color: tint, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
-  light.scale.set(1.6, 1.6, 1); light.position.y = 1.0; body.add(light);
+  light.scale.set(1.6, 1.6, 1); light.position.y = ringY; body.add(light);
   // a soft glow behind, so the silhouette reads against a dark ground
   let back = null;
   if (backlight) {
@@ -133,6 +275,33 @@ export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111
     update(dt, t, speed = 0) {
       phase += dt * (2 + speed * 3.2);
       const m = Math.min(1, speed);
+      if (figure) {   // the walk, blended with standing still
+        wind.windTime.value = t;
+        if (figure.walk) {   // a full walk as soon as they move, its steps matched to how fast they really go
+          const at = group.getWorldPosition(figure.at ??= new THREE.Vector3());
+          if (figure.last && dt > 0) { const v = Math.hypot(at.x - figure.last.x, at.z - figure.last.z) / dt; figure.v = (figure.v ?? v) + (v - (figure.v ?? v)) * Math.min(1, dt * 8); }
+          figure.last = (figure.last ?? new THREE.Vector3()).copy(at);
+          const metres = figure.v ?? 0, size = group.getWorldScale(figure.sc ??= new THREE.Vector3()).x;
+          const moving = metres > 0.15 * size || (speed > 0.05 && figure.v === undefined);
+          figure.w = (figure.w ?? 0) + ((moving ? 1 : 0) - (figure.w ?? 0)) * Math.min(1, dt * 6);
+          figure.walk.setEffectiveWeight(figure.w); figure.stand.setEffectiveWeight(1 - figure.w);
+          figure.walk.timeScale = metres > 0.05 ? Math.max(0.5, Math.min(2.4, metres / (model.pace * size))) : 1;
+        }
+        figure.mixer.update(dt);
+        const w = figure.w ?? 0, breath = Math.sin((t + figure.seed) * 1.25);
+        for (const a of figure.arms) {
+          // at rest: arms down by the sides, swaying a little; walking: the walk's swing, a little wider
+          // at rest: the walk's own average arm, swaying a little; walking: the walk itself, a touch wider
+          a.rest.copy(a.still ?? a.mean).slerp(a.fwd ?? a.mean, 0.18 * Math.sin((t + figure.seed) * 0.9 + a.side * 0.6));
+          const swing = a.mean.clone().slerp(a.bone.quaternion, 1.25);
+          a.bone.quaternion.copy(a.rest).slerp(swing, w);
+          if (a.out) a.bone.quaternion.premultiply(a.out);   // arms away from the body
+        }
+        for (const h of figure.hands) { if (!h.animated) h.bone.quaternion.copy(h.base); h.bone.quaternion.multiply(h.turn); h.bone.scale.setScalar(HAND.size); }
+        figure.fit.position.y = model.offset.y + breath * 0.004 * (1 - w);   // breathing
+        ring.rotation.set(1.2 + Math.sin(t * 0.8) * 0.25, t * 1.4, 0.3);
+        return;
+      }
       body.position.y = Math.abs(Math.sin(phase * 2)) * 0.03 * m;
       body.rotation.x = -0.05 * m;
       body.rotation.z = Math.sin(phase) * 0.02 * m;
