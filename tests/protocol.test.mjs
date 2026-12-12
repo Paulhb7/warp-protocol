@@ -45,3 +45,10 @@ test("the drafts 0.1 and 0.2 are still accepted", () => {
   assert.ok(checkManifest({ ...m, warp: "9" }).length);
 });
 
+
+test("madeWith names the AI and tools a world was built with", () => {
+  const m = { warp: "0.0.1", name: "G", entry: "https://g.example/", rating: "everyone", arrival: { returnPortal: true } };
+  assert.deepEqual(checkManifest({ ...m, madeWith: ["Claude Code", "Blender"] }, "https://g.example/.well-known/warp.json"), []);
+  assert.ok(checkManifest({ ...m, madeWith: "Claude" }, "https://g.example/.well-known/warp.json").length);
+  assert.ok(checkManifest({ ...m, madeWith: Array(7).fill("x") }, "https://g.example/.well-known/warp.json").length);
+});

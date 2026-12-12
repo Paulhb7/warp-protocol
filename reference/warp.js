@@ -59,6 +59,7 @@ export function departUrl(entry, { name = "", color = "", speed = 0, from } = {}
 
 /** Checks a manifest against SPEC.md section 2. Returns the list of problems (empty when valid). */
 export function checkManifest(m, manifestUrl) {
+  if (m && m.madeWith !== undefined && !(Array.isArray(m.madeWith) && m.madeWith.length <= 6 && m.madeWith.every((x) => typeof x === "string" && x.length > 0 && x.length <= 40))) return ["madeWith must be up to 6 short names"];
   const problems = [];
   if (!m || typeof m !== "object") return ["not a JSON object"];
   if (!ACCEPTED_VERSIONS.includes(m.warp)) problems.push(`warp must be one of ${ACCEPTED_VERSIONS.join(", ")}`);

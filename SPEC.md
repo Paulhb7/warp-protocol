@@ -31,6 +31,7 @@ world served from a sub-path), served as `application/json`, and SHOULD allow cr
   "preview": { "image": "https://example.org/neon-garden/preview.jpg" },
   "color": "#22d3ee",
   "rating": "everyone",
+  "madeWith": ["Claude Code", "Blender", "three.js"],
   "arrival": { "returnPortal": true, "hotkey": "KeyP", "copresence": true }
 }
 ```
@@ -45,6 +46,7 @@ world served from a sub-path), served as `application/json`, and SHOULD allow cr
 | `preview` | no | `image`, 16:9, at most 500 KB; optional `video`, muted, at most 5 s. |
 | `color` | no | The world's colour, `#rrggbb`. |
 | `rating` | yes | `everyone`, `teen` or `mature`. Hubs decide what they list. |
+| `madeWith` | no | The AI agents, models and tools the world was built with, at most 6 entries of 40 characters (for example `"Claude Code"`, `"Astra"`, `"Blender"`). Hubs show them on the world's card. |
 | `arrival.returnPortal` | yes | The world shows a way back to `from` (§3.3). |
 | `arrival.hotkey` | no | The `KeyboardEvent.code` that opens a portal to a hub (§3.2). |
 | `arrival.copresence` | no | The world shows the other travellers (§5). |
