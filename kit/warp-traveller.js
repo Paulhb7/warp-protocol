@@ -12,7 +12,8 @@ function glow(THREE) {
   glowTexture = new THREE.CanvasTexture(c); return glowTexture;
 }
 
-export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111a28, backlight = false } = {}) {
+export const LOOKS = ["hood", "hood-down", "visor", "scarf", "hat"];
+export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111a28, backlight = false, look = "hood" } = {}) {
   const tint = new THREE.Color(color);
   // night-blue cloth with a rim of light in the traveller's colour: it reads from every side, never a
   // black hole, and works in worlds with or without lights
@@ -37,17 +38,47 @@ export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111
   }
   cloakGeo.computeVertexNormals();
   body.add(new THREE.Mesh(cloakGeo, mat));
-  // the hood: wraps the head, open at the front on a face in shadow, its tip falling softly down the back
+  // The head, in one of five looks (`look`): soft hood, hood down, visor helmet, scarf, wanderer's hat.
   const hoodMat = mat.clone(); hoodMat.side = THREE.DoubleSide; hoodMat.onBeforeCompile = mat.onBeforeCompile;
-  const gap = 1.35;   // the opening, centred on the front (-z)
-  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.15, 28, 18, Math.PI * 1.5 + gap / 2, Math.PI * 2 - gap, 0, Math.PI * 0.8), hoodMat);
-  hood.scale.set(0.96, 1.12, 1.1); hood.position.set(0, 1.52, 0.03); body.add(hood);
-  const face = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), new THREE.MeshBasicMaterial({ color: 0x02040a })); face.position.set(0, 1.5, -0.005); body.add(face);
-  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.3, 14, 1, true), hoodMat);
-  tip.position.set(0, 1.36, 0.17); tip.rotation.x = 2.95; body.add(tip);   // lying down the back, never up
-  // a soft cowl, in one piece from the hood down to the shoulders: no collar, no neck
-  const cowl = new THREE.Mesh(new THREE.LatheGeometry([[0.13, 1.47], [0.15, 1.41], [0.19, 1.34], [0.25, 1.26], [0.29, 1.19], [0.3, 1.13]].map(([x, y]) => new THREE.Vector2(x, y)), 40), hoodMat);
-  cowl.scale.set(1, 1, 0.82); body.add(cowl);
+  const glowMat = new THREE.MeshBasicMaterial({ color: tint.clone().multiplyScalar(1.6), toneMapped: false });
+  const lathe = (pts, m, seg = 40) => new THREE.Mesh(new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg), m);
+  const add = (mesh, x = 0, y = 0, z = 0) => { mesh.position.set(x, y, z); body.add(mesh); return mesh; };
+  const shoulders = () => { const c = lathe([[0.12, 1.45], [0.15, 1.39], [0.2, 1.32], [0.26, 1.24], [0.29, 1.17], [0.3, 1.12]], hoodMat); c.scale.set(1, 1, 0.82); return add(c); };
+  const head = (r = 0.105) => add(new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mat), 0, 1.53, 0);
+  const shadowFace = () => add(new THREE.Mesh(new THREE.SphereGeometry(0.098, 16, 12), new THREE.MeshBasicMaterial({ color: 0x02040a })), 0, 1.52, -0.01);
+  const scarfParts = [];
+  if (look === "hood") {
+    // a soft hood, rounded at the back, open at the front on a face in shadow
+    const gap = 1.3;
+    const hood = new THREE.Mesh(new THREE.SphereGeometry(0.15, 32, 20, Math.PI * 1.5 + gap / 2, Math.PI * 2 - gap, 0, Math.PI * 0.82), hoodMat);
+    hood.scale.set(0.98, 1.08, 1.08); add(hood, 0, 1.53, 0.02); shadowFace(); shoulders();
+  } else if (look === "hood-down") {
+    // the hood lies folded on the shoulders; the head is bare
+    head(0.108); shoulders();
+    const fold = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.05, 12, 40, Math.PI * 1.3), hoodMat); fold.rotation.set(Math.PI / 2, 0, Math.PI * 1.35); fold.scale.set(1, 1.05, 0.8); add(fold, 0, 1.37, 0.03);
+    const back = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 12, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), hoodMat); back.scale.set(1.05, 0.55, 0.7); add(back, 0, 1.33, 0.13);
+  } else if (look === "visor") {
+    // a smooth helmet and a band of light across the eyes, in the traveller's colour
+    const helm = head(0.125); helm.scale.set(0.95, 1.05, 1.05);
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.122, 0.018, 10, 48, Math.PI * 0.9), glowMat); band.rotation.set(Math.PI / 2, 0, Math.PI * 1.05); band.scale.set(0.98, 1.08, 1); add(band, 0, 1.545, 0);
+    const collar = lathe([[0.09, 1.43], [0.11, 1.38], [0.18, 1.32], [0.26, 1.24], [0.3, 1.16]], mat); collar.scale.set(1, 1, 0.82); add(collar);
+  } else if (look === "scarf") {
+    // a long scarf wound round the neck, its end floating behind
+    head(0.105);
+    const wrap = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.05, 12, 36), glowMat.clone()); wrap.material.color.copy(tint).multiplyScalar(0.9); wrap.rotation.x = Math.PI / 2; wrap.scale.set(1, 0.95, 1.2); add(wrap, 0, 1.41, 0);
+    const shape = new THREE.Shape(); shape.moveTo(-0.05, 0); shape.lineTo(0.05, 0); shape.lineTo(0.04, -1); shape.lineTo(-0.04, -1);
+    const tail = new THREE.Mesh(new THREE.ShapeGeometry(shape, 1), wrap.material.clone()); tail.material.side = THREE.DoubleSide;
+    const tailGeo = new THREE.PlaneGeometry(0.1, 0.85, 1, 16); tail.geometry.dispose(); tail.geometry = tailGeo;
+    add(tail, 0.06, 1.0, 0.2); scarfParts.push(tail);
+    const collar = lathe([[0.1, 1.39], [0.18, 1.32], [0.26, 1.24], [0.3, 1.16]], mat); collar.scale.set(1, 1, 0.82); add(collar);
+  } else {
+    // the wanderer: a wide-brimmed hat over a face in shadow
+    head(0.1);
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.018, 48), hoodMat); add(brim, 0, 1.6, 0);
+    const crown = lathe([[0.13, 1.6], [0.12, 1.68], [0.1, 1.74], [0.0, 1.76]], hoodMat); add(crown);
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.128, 0.012, 8, 40), glowMat); band.rotation.x = Math.PI / 2; add(band, 0, 1.625, 0);
+    shoulders();
+  }
   const arms = [];
   for (const s of [-1, 1]) {
     const arm = new THREE.Group(); arm.position.set(s * 0.24, 1.2, 0); body.add(arm); arms.push(arm);
@@ -80,6 +111,7 @@ export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111
       body.rotation.z = Math.sin(phase) * 0.02 * m;
       arms[0].rotation.x = Math.sin(phase) * 0.32 * m; arms[1].rotation.x = -Math.sin(phase) * 0.32 * m;
       ring.rotation.set(1.2 + Math.sin(t * 0.8) * 0.25, t * 1.4, 0.3);
+      for (const p of scarfParts) p.rotation.set(0.35 + 0.35 * m + Math.sin(t * 3) * 0.08, Math.sin(t * 1.7) * 0.15, Math.sin(t * 2.3) * 0.1);
     },
     dispose() { group.removeFromParent(); group.traverse((o) => { o.geometry?.dispose(); if (o.material && o.material.map !== glowTexture) o.material.dispose?.(); }); },
   };
