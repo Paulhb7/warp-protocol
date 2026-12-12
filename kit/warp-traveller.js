@@ -12,8 +12,8 @@ function glow(THREE) {
   glowTexture = new THREE.CanvasTexture(c); return glowTexture;
 }
 
-export const LOOKS = ["hood", "hood-down", "visor", "scarf", "hat"];
-export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111a28, backlight = false, look = "hood" } = {}) {
+export const LOOKS = ["visor", "hood", "hood-down", "scarf", "hat"];   // the visor is the Traveller's own look
+export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111a28, backlight = false, look = "visor" } = {}) {
   const tint = new THREE.Color(color);
   // night-blue cloth with a rim of light in the traveller's colour: it reads from every side, never a
   // black hole, and works in worlds with or without lights
@@ -58,10 +58,20 @@ export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111
     const fold = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.05, 12, 40, Math.PI * 1.3), hoodMat); fold.rotation.set(Math.PI / 2, 0, Math.PI * 1.35); fold.scale.set(1, 1.05, 0.8); add(fold, 0, 1.37, 0.03);
     const back = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 12, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), hoodMat); back.scale.set(1.05, 0.55, 0.7); add(back, 0, 1.33, 0.13);
   } else if (look === "visor") {
-    // a smooth helmet and a band of light across the eyes, in the traveller's colour
-    const helm = head(0.125); helm.scale.set(0.95, 1.05, 1.05);
-    const band = new THREE.Mesh(new THREE.TorusGeometry(0.122, 0.018, 10, 48, Math.PI * 0.9), glowMat); band.rotation.set(Math.PI / 2, 0, Math.PI * 1.05); band.scale.set(0.98, 1.08, 1); add(band, 0, 1.545, 0);
-    const collar = lathe([[0.09, 1.43], [0.11, 1.38], [0.18, 1.32], [0.26, 1.24], [0.3, 1.16]], mat); collar.scale.set(1, 1, 0.82); add(collar);
+    // a sleek helmet; a visor of dark glass across the eyes, its edges drawn in light of the traveller's
+    // colour; a thin seam of light down the back of the helmet
+    const helm = new THREE.Group(); helm.scale.set(0.92, 1.08, 1.04); add(helm, 0, 1.53, 0);
+    helm.add(new THREE.Mesh(new THREE.SphereGeometry(0.125, 32, 20), mat));
+    const PHI0 = Math.PI * 1.5 - 0.95, PHIL = 1.9, T0 = Math.PI * 0.37, T1 = Math.PI * 0.56;
+    helm.add(new THREE.Mesh(new THREE.SphereGeometry(0.1275, 40, 12, PHI0, PHIL, T0, T1 - T0),
+      new THREE.MeshStandardMaterial({ color: 0x04070d, metalness: 0.9, roughness: 0.08, envMapIntensity: 1.6 })));
+    const on = (R, phi, theta) => new THREE.Vector3(-R * Math.cos(phi) * Math.sin(theta), R * Math.cos(theta), R * Math.sin(phi) * Math.sin(theta));
+    const line = (pts, w) => helm.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 64, w, 6), glowMat));
+    const arc = (theta, R) => Array.from({ length: 25 }, (_, i) => on(R, PHI0 + (PHIL * i) / 24, theta));
+    line(arc(T0, 0.1285), 0.0035); line(arc(T1, 0.1285), 0.005);                                  // the visor's edges
+    line(Array.from({ length: 17 }, (_, i) => on(0.1265, Math.PI / 2, Math.PI * (0.22 + 0.5 * i / 16))), 0.003);   // the back seam
+    const collar = lathe([[0.075, 1.43], [0.1, 1.39], [0.17, 1.33], [0.25, 1.25], [0.29, 1.18], [0.3, 1.13]], mat); collar.scale.set(1, 1, 0.82); add(collar);
+    const neckLight = new THREE.Mesh(new THREE.TorusGeometry(0.083, 0.005, 6, 40), glowMat); neckLight.rotation.x = Math.PI / 2; add(neckLight, 0, 1.427, 0);
   } else if (look === "scarf") {
     // a long scarf wound round the neck, its end floating behind
     head(0.105);
