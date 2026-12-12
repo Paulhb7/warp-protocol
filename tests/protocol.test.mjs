@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { arrival, departUrl, checkManifest, safeReturnUrl } from "../reference/warp.js";
+import { arrival, departUrl, checkManifest, safeReturnUrl, madeWithLabel } from "../reference/warp.js";
 
 test("arrival parameters are checked, trimmed and never HTML", () => {
   const a = arrival("?warp=0.1&from=https%3A%2F%2Fatlas.example%2F%3Fx%3D1&name=%3Cb%3EPaul%3C%2Fb%3E&color=38BDF8&speed=2");
@@ -51,4 +51,12 @@ test("madeWith names the AI and tools a world was built with", () => {
   assert.deepEqual(checkManifest({ ...m, madeWith: ["Claude Code", "Blender"] }, "https://g.example/.well-known/warp.json"), []);
   assert.ok(checkManifest({ ...m, madeWith: "Claude" }, "https://g.example/.well-known/warp.json").length);
   assert.ok(checkManifest({ ...m, madeWith: Array(7).fill("x") }, "https://g.example/.well-known/warp.json").length);
+});
+
+test("madeWith can name an agent with its exact model", () => {
+  const m = { warp: "0.0.1", name: "G", entry: "https://g.example/", rating: "everyone", arrival: { returnPortal: true } };
+  assert.deepEqual(checkManifest({ ...m, madeWith: [{ agent: "Codex", model: "GPT-6.3" }, "Blender"] }, "https://g.example/.well-known/warp.json"), []);
+  assert.ok(checkManifest({ ...m, madeWith: [{ model: "no agent" }] }, "https://g.example/.well-known/warp.json").length);
+  assert.equal(madeWithLabel({ agent: "Claude Code", model: "Claude Opus 4.5" }), "Claude Code · Claude Opus 4.5");
+  assert.equal(madeWithLabel("Blender"), "Blender");
 });

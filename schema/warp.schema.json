@@ -110,11 +110,34 @@
       "type": "array",
       "maxItems": 6,
       "items": {
-        "type": "string",
-        "minLength": 1,
-        "maxLength": 40
+        "oneOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          {
+            "type": "object",
+            "required": [
+              "agent"
+            ],
+            "properties": {
+              "agent": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "model": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              }
+            },
+            "additionalProperties": false
+          }
+        ]
       },
-      "description": "AI agents, models and tools the world was built with"
+      "description": "What the world was built with: AI agents with their exact model, and tools"
     }
   }
 }

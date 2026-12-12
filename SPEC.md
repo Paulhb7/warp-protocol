@@ -31,7 +31,7 @@ world served from a sub-path), served as `application/json`, and SHOULD allow cr
   "preview": { "image": "https://example.org/neon-garden/preview.jpg" },
   "color": "#22d3ee",
   "rating": "everyone",
-  "madeWith": ["Claude Code", "Blender", "three.js"],
+  "madeWith": [{ "agent": "Claude Code", "model": "Claude Opus 4.5" }, "Blender", "three.js"],
   "arrival": { "returnPortal": true, "hotkey": "KeyP", "copresence": true }
 }
 ```
@@ -46,7 +46,7 @@ world served from a sub-path), served as `application/json`, and SHOULD allow cr
 | `preview` | no | `image`, 16:9, at most 500 KB; optional `video`, muted, at most 5 s. |
 | `color` | no | The world's colour, `#rrggbb`. |
 | `rating` | yes | `everyone`, `teen` or `mature`. Hubs decide what they list. |
-| `madeWith` | no | The AI agents, models and tools the world was built with, at most 6 entries of 40 characters (for example `"Claude Code"`, `"Astra"`, `"Blender"`). Hubs show them on the world's card. |
+| `madeWith` | no | What the world was built with, at most 6 entries: an AI agent with its exact model, `{ "agent": "Codex", "model": "GPT-6.3" }`, or a tool, `"Blender"` (strings of at most 40 characters). Hubs show them on the world's card, as declared by the world. |
 | `arrival.returnPortal` | yes | The world shows a way back to `from` (§3.3). |
 | `arrival.hotkey` | no | The `KeyboardEvent.code` that opens a portal to a hub (§3.2). |
 | `arrival.copresence` | no | The world shows the other travellers (§5). |
@@ -118,6 +118,8 @@ attach anything else to these messages.
 - No cookies, tokens, analytics or device identifiers in portal links or relay messages.
 - A hub MUST only list worlds whose manifest it fetched and validated, MUST respect `rating`, and SHOULD
   have a person review every world before it is listed, and a way to report one.
+- A hub SHOULD check that each world answers before showing its portal (and periodically), and SHOULD
+  not offer a portal to a world that is offline.
 
 ## 7. Compatibility
 
