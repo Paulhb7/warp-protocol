@@ -12,8 +12,8 @@ function glow(THREE) {
   glowTexture = new THREE.CanvasTexture(c); return glowTexture;
 }
 
-export const LOOKS = ["visor", "hood", "hood-down", "scarf", "hat"];   // the visor is the Traveller's own look
-export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111a28, backlight = false, look = "visor" } = {}) {
+export const LOOKS = ["classic", "hood", "hood-down", "visor", "scarf", "hat"];   // "classic" is the Traveller's own look
+export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111a28, backlight = false, look = "classic" } = {}) {
   const tint = new THREE.Color(color);
   // night-blue cloth with a rim of light in the traveller's colour: it reads from every side, never a
   // black hole, and works in worlds with or without lights
@@ -47,7 +47,13 @@ export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111
   const head = (r = 0.105) => add(new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mat), 0, 1.53, 0);
   const shadowFace = () => add(new THREE.Mesh(new THREE.SphereGeometry(0.098, 16, 12), new THREE.MeshBasicMaterial({ color: 0x02040a })), 0, 1.52, -0.01);
   const scarfParts = [];
-  if (look === "hood") {
+  if (look === "classic") {
+    // the first Traveller: shoulders, a small head under a soft hood that falls back; cloth all round
+    const mantle = new THREE.Mesh(new THREE.SphereGeometry(0.25, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), mat); mantle.scale.set(1.12, 0.55, 0.8); add(mantle, 0, 1.2, 0);
+    head(0.105).position.set(0, 1.5, -0.01);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.125, 20, 14), mat); cap.scale.set(1, 1.02, 1.2); add(cap, 0, 1.52, 0.035);
+    const fall = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), mat); fall.scale.set(0.085, 0.15, 0.045); fall.rotation.x = -0.25; add(fall, 0, 1.39, 0.125);   // the hood's fold, lying on the back
+  } else if (look === "hood") {
     // a soft hood, rounded at the back, open at the front on a face in shadow
     const gap = 1.3;
     const hood = new THREE.Mesh(new THREE.SphereGeometry(0.15, 32, 20, Math.PI * 1.5 + gap / 2, Math.PI * 2 - gap, 0, Math.PI * 0.82), hoodMat);
