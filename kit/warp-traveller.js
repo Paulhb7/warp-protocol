@@ -17,11 +17,8 @@ function glow(THREE) {
 // colour. Without it (or if it fails to load) Travellers are the light silhouette below.
 //   await loadTravellerModel({ loader: new GLTFLoader().setDRACOLoader(draco), clone: SkeletonUtils.clone, THREE });
 let model = null;
-const ARMS = ["LeftArm", "RightArm", "LeftForeArm", "RightForeArm"];
 export const HEIGHT = 2.8;   // the 3D Traveller's height in metres: tall, so they read well beside the rings
-export const ARM_OPEN = 0.24;  // radians the arms hang away from the body
-// the wrists: the model has no finger bones, so the hands are turned and sized to read as relaxed
-export const HAND = { tilt: 0, turn: 1.35, bend: 0.1, size: 0.85 };
+export const ARM_OPEN = 0.18;   // radians the arms hang away from the body  // radians the arms hang away from the body
 // The cloak's cloth: how much lighter, which tint, and a sheen of light on its edges (fresnel), in the
 // traveller's colour or in its own. "indigo" is the default; "night" is the model as made; "dusk" a lighter blue.
 export const CLOAKS = {
@@ -35,13 +32,26 @@ const wind = { windTime: { value: 0 }, windDir: { value: null }, windStrength: {
 export function setWind({ direction, strength } = {}) { if (direction && wind.windDir.value) wind.windDir.value.set(...direction).normalize(); if (Number.isFinite(strength)) wind.windStrength.value = strength; }
 let cloakStyle = "indigo";   // the Traveller's cloak: indigo, its edges lit in the traveller's colour
 export function setCloakStyle(name) { if (CLOAKS[name]) cloakStyle = name; }
-export async function loadTravellerModel({ loader, clone, THREE, url = new URL("./traveller.glb", import.meta.url).href, timeout = 8000 }) {
+// The moves: the walk comes with the model; idle, run, look, wave and dance come from traveller-moves.glb
+// (models made on the same skeleton), cleaned to sit on this body.
+const MOVES = ["idle", "run", "look", "wave", "dance"];
+export async function loadTravellerModel({ loader, clone, THREE, url = new URL("./traveller.glb", import.meta.url).href, moves = new URL("./traveller-moves.glb", import.meta.url).href, timeout = 8000 }) {
   try {
-    const gltf = await Promise.race([loader.loadAsync(url), new Promise((_, no) => setTimeout(() => no(new Error("timeout")), timeout))]);
-    const clip = gltf.animations[0];
-    // measure it once, standing, to stand it 1.7 m tall with its feet on the ground
+    const timed = (job) => Promise.race([job, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), timeout))]);
+    const [gltf, extra] = await Promise.all([timed(loader.loadAsync(url)), moves ? timed(loader.loadAsync(moves)).catch(() => null) : null]);
+    const walk = gltf.animations[0];
+    // measure it once, standing, to stand it HEIGHT tall with its feet on the ground
     const probe = clone(gltf.scene), mixer = new THREE.AnimationMixer(probe);
-    if (clip) { mixer.clipAction(clip).play(); mixer.update(0); }
+    probe.updateMatrixWorld(true);
+    // arms away from the body: the rotation that lifts each upper arm outward, around the body's forward axis
+    const armOut = {};
+    for (const name of ["LeftArm", "RightArm"]) {
+      const bone = probe.getObjectByName(name); if (!bone) continue;
+      const side = Math.sign(bone.getWorldPosition(new THREE.Vector3()).x) || 1;
+      const parent = bone.parent.getWorldQuaternion(new THREE.Quaternion());
+      armOut[name] = parent.clone().invert().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), side * ARM_OPEN)).multiply(parent);
+    }
+    if (walk) { mixer.clipAction(walk).play(); mixer.update(0); }
     probe.updateMatrixWorld(true);
     const box = new THREE.Box3();
     probe.traverse((o) => {   // a skinned mesh is measured posed by its skeleton
@@ -49,50 +59,35 @@ export async function loadTravellerModel({ loader, clone, THREE, url = new URL("
       else if (o.isMesh) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); }
     });
     const k = HEIGHT / Math.max(0.01, box.max.y - box.min.y);
-    // the arms' mean pose over the walk, to swing them wider than the cloak lets them show
-    const armMean = {}, armFwd = {}, armStand = {}, armOut = {};
-    if (clip) for (const name of ARMS) {
-      const bone = probe.getObjectByName(name); if (!bone) continue;
-      const sum = new THREE.Vector4(), q = new THREE.Quaternion();
-      for (let i = 0; i < 12; i++) { mixer.setTime((i / 12) * clip.duration); q.copy(bone.quaternion); if (i && q.dot(armMean[name] ?? bone.quaternion) < 0) q.set(-q.x, -q.y, -q.z, -q.w); sum.add(new THREE.Vector4(q.x, q.y, q.z, q.w)); armMean[name] ??= q.clone(); }
-      sum.normalize(); armMean[name] = new THREE.Quaternion(sum.x, sum.y, sum.z, sum.w);
+    const clips = { walk };
+    if (extra) {
+      // keep their rotations and the hips' height (rescaled to this body); their bone offsets would bend ours
+      const ours = probe.getObjectByName("Hips")?.position.y, theirs = extra.scene.getObjectByName("Hips")?.position.y;
+      const ratio = ours && theirs ? ours / theirs : 1;
+      for (const c of extra.animations) {
+        const name = MOVES.find((m) => c.name.toLowerCase().includes(m)); if (!name) continue;
+        const tracks = c.tracks.filter((tr) => tr.name.endsWith(".quaternion") || tr.name === "Hips.position").map((tr) => {
+          if (tr.name !== "Hips.position") return tr;
+          const t2 = tr.clone(), v0 = [t2.values[0], t2.values[2]];
+          for (let i = 0; i < t2.values.length; i += 3) { t2.values[i] = v0[0] * ratio; t2.values[i + 1] *= ratio; t2.values[i + 2] = v0[1] * ratio; }   // in place: height only
+          return t2;
+        });
+        clips[name] = new THREE.AnimationClip(name, c.duration, tracks);
+      }
     }
-    // how fast the walk moves over the ground (metres a second at full size), so feet never slide
-    let stride = 0;
-    if (clip) {
+    // how fast a walk or a run moves over the ground (metres a second at full size), so feet never slide
+    const paceOf = (clip) => {
+      if (!clip) return null;
+      mixer.stopAllAction(); mixer.clipAction(clip).play();
       const lf = probe.getObjectByName("LeftFoot"), rf = probe.getObjectByName("RightFoot"), a = new THREE.Vector3(), b = new THREE.Vector3();
-      for (let i = 0; lf && rf && i < 48; i++) { mixer.setTime((i / 48) * clip.duration); probe.updateMatrixWorld(true); lf.getWorldPosition(a); rf.getWorldPosition(b); stride = Math.max(stride, Math.abs(a.z - b.z), Math.abs(a.x - b.x)); }
-    }
-    const pace = clip && stride ? (2 * stride * k) / clip.duration : 1.3;   // two steps a cycle
-    // standing: the moment of the walk where the feet pass each other under the body, arms by the sides
-    let standT = 0;
-    if (clip) {
-      const lf = probe.getObjectByName("LeftFoot"), rf = probe.getObjectByName("RightFoot"), a = new THREE.Vector3(), b = new THREE.Vector3();
-      let best = Infinity;
-      for (let i = 0; i < 48; i++) {
-        const tt = (i / 48) * clip.duration; mixer.setTime(tt); probe.updateMatrixWorld(true);
-        if (!lf || !rf) break;
-        lf.getWorldPosition(a); rf.getWorldPosition(b); const d = Math.hypot(a.z - b.z, a.y - b.y);
-        if (d < best) { best = d; standT = tt; }
-      }
-      // the rotation that lifts each upper arm outward, sideways from the body, in the arm's own frame
-      mixer.setTime(standT); probe.updateMatrixWorld(true);
-      for (const name of ["LeftArm", "RightArm"]) {
-        const bone = probe.getObjectByName(name); if (!bone) continue;
-        const side = Math.sign(bone.getWorldPosition(new THREE.Vector3()).x) || 1;
-        const parent = bone.parent.getWorldQuaternion(new THREE.Quaternion());
-        const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), side * ARM_OPEN);
-        armOut[name] = parent.clone().invert().multiply(turn).multiply(parent);
-      }
-      for (const name of ARMS) {   // the arms at that moment, and a little later, for a gentle sway at rest
-        const bone = probe.getObjectByName(name); if (!bone) continue;
-        mixer.setTime(standT); armStand[name] = bone.quaternion.clone();
-        mixer.setTime(standT + clip.duration * 0.12); armFwd[name] = bone.quaternion.clone();
-      }
-    }
+      let stride = 0;
+      for (let i = 0; lf && rf && i < 48; i++) { mixer.setTime((i / 48) * clip.duration); probe.updateMatrixWorld(true); lf.getWorldPosition(a); rf.getWorldPosition(b); stride = Math.max(stride, Math.abs(a.z - b.z)); }
+      return stride ? (2 * stride * k) / clip.duration : null;   // two steps a cycle
+    };
+    const paces = { walk: paceOf(walk) ?? 1.3, run: paceOf(clips.run) };
     wind.windDir.value ??= new THREE.Vector3(0.8, 0, -0.6).normalize();
     wind.windBase.value = box.min.y; wind.windHeight.value = Math.max(0.01, box.max.y - box.min.y);
-    model = { scene: gltf.scene, clip, clone, k, armMean, armFwd, armStand, armOut, standT, pace, offset: new THREE.Vector3(-(box.min.x + box.max.x) / 2 * k, -box.min.y * k, -(box.min.z + box.max.z) / 2 * k) };
+    model = { scene: gltf.scene, clips, clone, k, armOut, paces, offset: new THREE.Vector3(-(box.min.x + box.max.x) / 2 * k, -box.min.y * k, -(box.min.z + box.max.z) / 2 * k) };
     return true;
   } catch { return false; }
 }
@@ -135,18 +130,15 @@ function modelBody(THREE, tint) {
     };
     o.material.customProgramCacheKey = () => "warp-traveller-cloak-wind";
   });
-  const mixer = new THREE.AnimationMixer(figure);
-  // standing: the walk held at the moment the feet pass (arms by the sides), blended with the walk
-  let walk = null, stand = null;
-  if (model.clip) {
-    walk = mixer.clipAction(model.clip); walk.play(); walk.time = Math.random() * model.clip.duration; walk.setEffectiveWeight(0);
-    stand = mixer.clipAction(model.clip.clone()); stand.play(); stand.timeScale = 0; stand.time = model.standT;
+  const mixer = new THREE.AnimationMixer(figure), actions = {};
+  for (const [name, clip] of Object.entries(model.clips)) {
+    if (!clip) continue;
+    const act = (actions[name] = mixer.clipAction(clip)); act.play(); act.setEffectiveWeight(0); act.w = 0;
+    if (name === "wave") { act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; }
+    else act.time = Math.random() * clip.duration;   // not everyone in step
   }
-  const arms = Object.entries(model.armMean ?? {}).map(([name, mean]) => ({ bone: figure.getObjectByName(name), mean, fwd: model.armFwd[name], rest: new THREE.Quaternion(), bind: figure.getObjectByName(name)?.quaternion.clone(), fore: /ForeArm/.test(name), still: model.armStand[name], out: model.armOut[name], side: /Left/.test(name) ? 1 : -1 })).filter((a) => a.bone);
-  // no finger bones: turn the wrists so the palms face the thighs, fingers falling naturally
-  const hands = ["LeftHand", "RightHand"].map((name) => figure.getObjectByName(name)).filter(Boolean)
-    .map((bone) => ({ bone, base: bone.quaternion.clone(), animated: Boolean(model.clip?.tracks.some((tr) => tr.name.startsWith(`${bone.name}.quaternion`))), turn: new THREE.Quaternion().setFromEuler(new THREE.Euler(HAND.tilt, (/Left/.test(bone.name) ? 1 : -1) * HAND.turn, (/Left/.test(bone.name) ? 1 : -1) * HAND.bend)) }));
-  return { holder, fit, mixer, walk, stand, arms, hands, seed: Math.random() * 10 };
+  const arms = Object.entries(model.armOut).map(([name, out]) => ({ bone: figure.getObjectByName(name), out })).filter((a) => a.bone);
+  return { holder, fit, mixer, actions, arms, mood: null, waving: 0 };
 }
 
 export const LOOKS = ["ink", "hood", "first", "classic", "hood-down", "visor", "scarf", "hat"];   // "ink" is the Traveller's own look
@@ -271,34 +263,30 @@ export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111
   let phase = Math.random() * 10;
   return {
     group,
+    /** A one-off gesture ("wave"), when the model has it. */
+    gesture(name) { const act = figure?.actions[name]; if (!act) return false; act.reset().play(); figure.waving = act.getClip().duration; return true; },
+    /** What they do when standing: "look", "dance" or null (idle). */
+    setMood(name) { if (figure) figure.mood = name || null; },
     setColor(next) { tint.set(next); rimColor.value.copy(tint).lerp(new THREE.Color(0x9fd3ff), 0.35); ringMat.color.copy(tint).multiplyScalar(2.2); light.material.color.copy(tint); pool.material.color.copy(tint); back?.material.color.copy(tint).lerp(new THREE.Color(0x9fd3ff), 0.5); },
     update(dt, t, speed = 0) {
       phase += dt * (2 + speed * 3.2);
       const m = Math.min(1, speed);
-      if (figure) {   // the walk, blended with standing still
+      if (figure) {   // real moves: idle, walk, run (from how fast they really go), look, dance, wave
         wind.windTime.value = t;
-        if (figure.walk) {   // a full walk as soon as they move, its steps matched to how fast they really go
-          const at = group.getWorldPosition(figure.at ??= new THREE.Vector3());
-          if (figure.last && dt > 0) { const v = Math.hypot(at.x - figure.last.x, at.z - figure.last.z) / dt; figure.v = (figure.v ?? v) + (v - (figure.v ?? v)) * Math.min(1, dt * 8); }
-          figure.last = (figure.last ?? new THREE.Vector3()).copy(at);
-          const metres = figure.v ?? 0, size = group.getWorldScale(figure.sc ??= new THREE.Vector3()).x;
-          const moving = metres > 0.15 * size || (speed > 0.05 && figure.v === undefined);
-          figure.w = (figure.w ?? 0) + ((moving ? 1 : 0) - (figure.w ?? 0)) * Math.min(1, dt * 6);
-          figure.walk.setEffectiveWeight(figure.w); figure.stand.setEffectiveWeight(1 - figure.w);
-          figure.walk.timeScale = metres > 0.05 ? Math.max(0.5, Math.min(2.4, metres / (model.pace * size))) : 1;
-        }
+        const at = group.getWorldPosition(figure.at ??= new THREE.Vector3());
+        if (figure.last && dt > 0) { const v = Math.hypot(at.x - figure.last.x, at.z - figure.last.z) / dt; figure.v = (figure.v ?? v) + (v - (figure.v ?? v)) * Math.min(1, dt * 8); }
+        figure.last = (figure.last ?? new THREE.Vector3()).copy(at);
+        const metres = figure.v ?? 0, size = group.getWorldScale(figure.sc ??= new THREE.Vector3()).x, A = figure.actions;
+        const moving = metres > 0.15 * size || (speed > 0.05 && figure.v === undefined);
+        const running = moving && A.run && metres > 2.4 * size;
+        if (figure.waving > 0) figure.waving -= dt;
+        const now = moving ? (running ? "run" : "walk") : figure.waving > 0 && A.wave ? "wave" : figure.mood && A[figure.mood] ? figure.mood : A.idle ? "idle" : "walk";
+        for (const [name, act] of Object.entries(A)) { act.w += ((name === now ? 1 : 0) - act.w) * Math.min(1, dt * 6); act.setEffectiveWeight(act.w); }
+        if (A.walk) A.walk.timeScale = now === "walk" ? Math.max(0.5, Math.min(2.4, metres / (model.paces.walk * size))) : !A.idle && !moving ? 0 : 1;
+        if (A.run) A.run.timeScale = model.paces.run ? Math.max(0.6, Math.min(2, metres / (model.paces.run * size))) : 1;
         figure.mixer.update(dt);
-        const w = figure.w ?? 0, breath = Math.sin((t + figure.seed) * 1.25);
-        for (const a of figure.arms) {
-          // at rest: arms down by the sides, swaying a little; walking: the walk's swing, a little wider
-          // at rest: the walk's own average arm, swaying a little; walking: the walk itself, a touch wider
-          a.rest.copy(a.still ?? a.mean).slerp(a.fwd ?? a.mean, 0.18 * Math.sin((t + figure.seed) * 0.9 + a.side * 0.6));
-          const swing = a.mean.clone().slerp(a.bone.quaternion, 1.25);
-          a.bone.quaternion.copy(a.rest).slerp(swing, w);
-          if (a.out) a.bone.quaternion.premultiply(a.out);   // arms away from the body
-        }
-        for (const h of figure.hands) { if (!h.animated) h.bone.quaternion.copy(h.base); h.bone.quaternion.multiply(h.turn); h.bone.scale.setScalar(HAND.size); }
-        figure.fit.position.y = model.offset.y + breath * 0.004 * (1 - w);   // breathing
+        const open = 1 - (A.wave?.w ?? 0) - (A.dance?.w ?? 0);   // arms away from the body, except when waving or dancing
+        if (open > 0.01) for (const a of figure.arms) a.bone.quaternion.premultiply(new THREE.Quaternion().slerp(a.out, open));
         ring.rotation.set(1.2 + Math.sin(t * 0.8) * 0.25, t * 1.4, 0.3);
         return;
       }
