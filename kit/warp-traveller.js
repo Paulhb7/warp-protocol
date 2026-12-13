@@ -30,6 +30,9 @@ export const CLOAKS = {
 // shoulders) in gusts. setWind({ strength: 0 }) for still air.
 const wind = { windTime: { value: 0 }, windDir: { value: null }, windStrength: { value: 1 }, windBase: { value: 0 }, windHeight: { value: 1 } };
 export function setWind({ direction, strength } = {}) { if (direction && wind.windDir.value) wind.windDir.value.set(...direction).normalize(); if (Number.isFinite(strength)) wind.windStrength.value = strength; }
+// the hands: shown, or kept inside the sleeves (the model has no fingers; hidden, the walk reads calmer)
+let showHands = true;
+export function setHands(show) { showHands = Boolean(show); }
 let cloakStyle = "indigo";   // the Traveller's cloak: indigo, its edges lit in the traveller's colour
 export function setCloakStyle(name) { if (CLOAKS[name]) cloakStyle = name; }
 // The moves: the walk comes with the model; idle, run, look, wave and dance come from traveller-moves.glb
@@ -154,7 +157,8 @@ function modelBody(THREE, tint, ghost = false) {
   }
   const arms = Object.entries(model.armOut).map(([name, out]) => ({ bone: figure.getObjectByName(name), out })).filter((a) => a.bone);
   const calm = Object.entries(model.calm).map(([name, q]) => ({ bone: figure.getObjectByName(name), q, k: CALM[name] })).filter((c) => c.bone);
-  return { holder, fit, mixer, actions, arms, calm, mood: null, waving: 0, gestureName: null };
+  const hands = ["LeftHand", "RightHand"].map((n) => figure.getObjectByName(n)).filter(Boolean);
+  return { holder, fit, mixer, actions, arms, calm, hands, mood: null, waving: 0, gestureName: null };
 }
 
 export const LOOKS = ["ink", "hood", "first", "classic", "hood-down", "visor", "scarf", "hat"];   // "ink" is the Traveller's own look
@@ -311,6 +315,7 @@ export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111
         figure.mixer.update(dt);
         const open = (A.idle?.w ?? 0) + (A.look?.w ?? 0);   // standing, a little away from the body
         if (open > 0.01) for (const a of figure.arms) a.bone.quaternion.premultiply(new THREE.Quaternion().slerp(a.out, Math.min(1, open)));
+        if (!showHands) for (const h of figure.hands) h.scale.setScalar(0.001);   // folded away inside the sleeves
         ring.rotation.set(1.2 + Math.sin(t * 0.8) * 0.25, t * 1.4, 0.3);
         return;
       }
