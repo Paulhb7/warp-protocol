@@ -151,7 +151,7 @@ function modelBody(THREE, tint, ghost = false) {
           float edgeLight = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0);
           vec3 sheenColor = mix(vec3(0.62, 0.72, 1.0), trimColor, own);
           totalEmissiveRadiance = trimColor * trimMask * 1.4 + diffuseColor.rgb * 0.06 + sheenColor * edgeLight * sheen * (1.0 - trimMask);
-          ${ghost ? "totalEmissiveRadiance += sheenColor * edgeLight * 0.9; diffuseColor.a *= 0.55 + 0.9 * edgeLight;" : ""}
+          ${ghost ? "totalEmissiveRadiance = totalEmissiveRadiance * 0.35 + sheenColor * edgeLight * 0.25; diffuseColor.a *= 0.55 + 0.6 * edgeLight;   // a presence, not a lamp" : ""}
           ${soft === "veil" ? "float facing = abs(dot(normal, normalize(vViewPosition))); diffuseColor.a *= 0.6 * smoothstep(0.1, 0.95, facing); totalEmissiveRadiance += sheenColor * edgeLight * 0.6;" : ""}
           ${soft === "mist" ? "float facingM = abs(dot(normal, normalize(vViewPosition))); float edgeM = 1.0 - smoothstep(0.08, 0.95, facingM); if (fract(sin(dot(floor(gl_FragCoord.xy) + floor(windTime * 30.0) * vec2(7.13, 3.71), vec2(12.9898, 78.233))) * 43758.5453) < edgeM * 0.9) discard; totalEmissiveRadiance += sheenColor * edgeM * 0.4;" : ""}`);
     };
@@ -285,10 +285,11 @@ export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111
     const hand = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), mat); hand.position.set(s * 0.03, -0.66, 0); arm.add(hand);
   }
   // the ring of light, in the traveller's colour
-  const ringMat = new THREE.MeshBasicMaterial({ color: tint.clone().multiplyScalar(2.2), toneMapped: false });
+  const ringGain = ghost ? 0.9 : 2.2;   // other travellers' rings glow less than yours
+  const ringMat = new THREE.MeshBasicMaterial({ color: tint.clone().multiplyScalar(ringGain), toneMapped: false, transparent: ghost, opacity: ghost ? 0.6 : 1 });
   const ringY = figure ? HEIGHT * 0.59 : 1.0;   // at the waist: higher on the tall 3D Traveller
   const ring = new THREE.Mesh(new THREE.TorusGeometry(figure ? HEIGHT * 0.27 : 0.44, figure ? 0.018 : 0.012, 8, 96), ringMat); ring.position.y = ringY; body.add(ring);
-  const light = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow(THREE), color: tint, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const light = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow(THREE), color: tint, transparent: true, opacity: ghost ? 0.18 : 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
   light.scale.set(1.6, 1.6, 1); light.position.y = ringY; body.add(light);
   // a soft glow behind, so the silhouette reads against a dark ground
   let back = null;
@@ -296,7 +297,7 @@ export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111
     back = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow(THREE), color: tint.clone().lerp(new THREE.Color(0x9fd3ff), 0.5), transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }));
     back.scale.set(2.2, 3.2, 1); back.position.set(0, 0.95, 0.25); back.renderOrder = -1; body.add(back);
   }
-  const pool = new THREE.Mesh(new THREE.CircleGeometry(0.75, 40), new THREE.MeshBasicMaterial({ map: glow(THREE), color: tint, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(0.75, 40), new THREE.MeshBasicMaterial({ map: glow(THREE), color: tint, transparent: true, opacity: ghost ? 0.12 : 0.35, depthWrite: false, blending: THREE.AdditiveBlending }));
   pool.rotation.x = -Math.PI / 2; pool.position.y = 0.02; group.add(pool);
   group.scale.setScalar(scale);
   let phase = Math.random() * 10;
@@ -312,7 +313,7 @@ export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111
     get moves() { return figure ? Object.keys(figure.actions) : []; },
     /** What they do when standing: "look", "dance" or null (idle). */
     setMood(name) { if (figure) figure.mood = name || null; },
-    setColor(next) { tint.set(next); rimColor.value.copy(tint).lerp(new THREE.Color(0x9fd3ff), 0.35); ringMat.color.copy(tint).multiplyScalar(2.2); light.material.color.copy(tint); pool.material.color.copy(tint); back?.material.color.copy(tint).lerp(new THREE.Color(0x9fd3ff), 0.5); },
+    setColor(next) { tint.set(next); rimColor.value.copy(tint).lerp(new THREE.Color(0x9fd3ff), 0.35); ringMat.color.copy(tint).multiplyScalar(ringGain); light.material.color.copy(tint); pool.material.color.copy(tint); back?.material.color.copy(tint).lerp(new THREE.Color(0x9fd3ff), 0.5); },
     update(dt, t, speed = 0) {
       phase += dt * (2 + speed * 3.2);
       const m = Math.min(1, speed);
