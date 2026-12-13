@@ -78,6 +78,10 @@ scene.add(body.group);
 body.update(dt, seconds, speed);   // speed 0..1: 0 standing, it walks, then runs
 ```
 
+For the Runner instead (a suit of light lines, two versions), pass its file:
+`loadTravellerModel({ loader, clone, THREE, url: new URL("./runner-f.glb", import.meta.url).href })` (or `runner-m.glb`), and
+call `setCloakStyle("night"); setWind({ strength: 0 })` first: it has no cloak.
+
 Put the camera behind it (third person) and keep the world's own controls. Add `"avatar": "traveller"`
 to `arrival` in the manifest. If the world keeps its own body (a ship, a car), add `"avatar": "own"` and
 carry the traveller's colour on it.
