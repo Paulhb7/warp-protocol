@@ -33,7 +33,7 @@ free key and publishes your manifest, without changing your world's look or game
 |---|---|
 | `kit/warp-kit.js` | Portal control, arrival portal, identity, copresence, travelling alone. No dependencies. |
 | `kit/warp-three.js` | Draws the other travellers in a three.js scene; VR (`warpXR`). |
-| `kit/warp-traveller.js`, `kit/traveller.glb`, `kit/traveller-moves.glb`, `kit/runner-*.glb` | The Traveller and the Runner: models, moves and the three.js code to walk as them. See [kit/ASSETS.md](kit/ASSETS.md). |
+| `kit/warp-traveller.js`, `kit/traveller.glb`, `kit/traveller-moves.glb` | The Traveller: model, moves and the three.js code to walk as it. See [kit/ASSETS.md](kit/ASSETS.md). |
 | `kit/warp-sound.js` | The sound of going through a portal, synthesised. |
 | `reference/warp.js` | Helpers: read an arrival, build a departure, validate a manifest. |
 | `relay/` | The reference relay for copresence: Cloudflare Workers and Durable Objects, `npx wrangler deploy`. |

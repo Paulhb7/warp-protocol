@@ -126,8 +126,6 @@ traveller's colour, rigged and animated (idle, walk, run, jump, wave, look, danc
 - A world MAY let travellers **explore it as the Traveller** (`arrival.avatar: "traveller"`): third person,
   the camera behind them, the trim in their `color`. Then the traveller is the same figure from world to
   world, and the people they meet recognise them.
-- The kit also has **the Runner** (`kit/runner-f.glb`, `kit/runner-m.glb`), a second body with the same skeleton
-  and moves: a world MAY offer the traveller the choice, and SHOULD remember it on its own origin.
 - A world MAY use its own body instead (`"own"`: a ship, a car, a first-person camera). It SHOULD still
   carry the traveller's colour somewhere (a trail, a light, a ring).
 - Other travellers (§6) SHOULD be drawn as the Traveller, so everyone is recognisable everywhere; the
