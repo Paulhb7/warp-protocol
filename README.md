@@ -57,7 +57,7 @@ Then ask: *"Add the Open Warp Protocol to this world."* Other agents can read th
 
 ## Contributing
 
-Open an issue to propose a change; describe the use, the fields and how older worlds keep working.
+Come and talk on the Oasis's Discord: https://the-oasis-ai.vercel.app/discord. Open an issue to propose a change; describe the use, the fields and how older worlds keep working.
 `npm test` runs the reference tests.
 
 ## Licence
