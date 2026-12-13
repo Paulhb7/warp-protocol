@@ -33,10 +33,11 @@ export function setWind({ direction, strength } = {}) { if (direction && wind.wi
 // the hands: shown, or kept inside the sleeves (the model has no fingers; hidden, the walk reads calmer)
 let showHands = true;
 export function setHands(show) { showHands = Boolean(show); }
-// a softer Traveller (yours and the others' solid ones): "veil" (its edges melt into the air), "halo" (a
-// blurred shell of light around it), "mist" (its outline shimmers, grain by grain); null: as modelled
-let softStyle = null;
-export function setSoftness(name) { softStyle = ["veil", "halo", "mist"].includes(name) ? name : null; }
+// how solid the Traveller is: "veil" by default (see-through, its edges melting into the air), "halo" (a
+// blurred shell of light around it), "mist" (its outline shimmers, grain by grain), "none" (as modelled).
+// Other travellers drawn as ghosts stay fainter still.
+let softStyle = "veil";
+export function setSoftness(name) { if (["veil", "halo", "mist"].includes(name)) softStyle = name; else if (name === "none") softStyle = null; }
 let cloakStyle = "indigo";   // the Traveller's cloak: indigo, its edges lit in the traveller's colour
 export function setCloakStyle(name) { if (CLOAKS[name]) cloakStyle = name; }
 // The moves: the walk comes with the model; idle, run, look, wave and dance come from traveller-moves.glb
@@ -151,7 +152,7 @@ function modelBody(THREE, tint, ghost = false) {
           vec3 sheenColor = mix(vec3(0.62, 0.72, 1.0), trimColor, own);
           totalEmissiveRadiance = trimColor * trimMask * 1.4 + diffuseColor.rgb * 0.06 + sheenColor * edgeLight * sheen * (1.0 - trimMask);
           ${ghost ? "totalEmissiveRadiance += sheenColor * edgeLight * 0.9; diffuseColor.a *= 0.55 + 0.9 * edgeLight;" : ""}
-          ${soft === "veil" ? "float facing = abs(dot(normal, normalize(vViewPosition))); diffuseColor.a *= 0.75 * smoothstep(0.12, 0.98, facing); totalEmissiveRadiance += sheenColor * edgeLight * 0.6;" : ""}
+          ${soft === "veil" ? "float facing = abs(dot(normal, normalize(vViewPosition))); diffuseColor.a *= 0.6 * smoothstep(0.1, 0.95, facing); totalEmissiveRadiance += sheenColor * edgeLight * 0.6;" : ""}
           ${soft === "mist" ? "float facingM = abs(dot(normal, normalize(vViewPosition))); float edgeM = 1.0 - smoothstep(0.08, 0.95, facingM); if (fract(sin(dot(floor(gl_FragCoord.xy) + floor(windTime * 30.0) * vec2(7.13, 3.71), vec2(12.9898, 78.233))) * 43758.5453) < edgeM * 0.9) discard; totalEmissiveRadiance += sheenColor * edgeM * 0.4;" : ""}`);
     };
     o.material.customProgramCacheKey = () => (ghost ? "warp-traveller-ghost" : `warp-traveller-cloak-wind-${soft ?? "plain"}`);
