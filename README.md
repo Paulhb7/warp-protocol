@@ -24,10 +24,20 @@ through a portal in one world, arrive in another as yourself, and meet the peopl
 Read the [specification](SPEC.md), and what comes next in the [roadmap](ROADMAP.md): carrying assets
 from one world to another, verified identity, voice nearby, federation.
 
-## For coding agents
+## For coding agents: the skill
 
-Give your agent [`kit/AGENT.md`](kit/AGENT.md): it adds the kit to your world (one import), picks a
-free key and publishes your manifest, without changing your world's look or gameplay.
+The protocol ships as an **Agent Skill**, [`skills/open-warp`](skills/open-warp/SKILL.md): your coding agent
+downloads the kit, adds it to your world (one import), picks a free key and publishes your manifest,
+without changing your world's look or gameplay. To install it for Claude Code, copy the folder into your
+skills (for this project only, use `.claude/skills/` in it instead):
+
+```sh
+git clone https://github.com/Paulhb7/warp-protocol
+mkdir -p ~/.claude/skills && cp -r warp-protocol/skills/open-warp ~/.claude/skills/
+```
+
+Then ask: *"Add the Open Warp Protocol to this world."* Other agents can read the same file, or
+[`kit/AGENT.md`](kit/AGENT.md), the guide it is built from.
 
 | File | What it does |
 |---|---|
@@ -35,6 +45,7 @@ free key and publishes your manifest, without changing your world's look or game
 | `kit/warp-three.js` | Draws the other travellers in a three.js scene; VR (`warpXR`). |
 | `kit/warp-traveller.js`, `kit/traveller.glb`, `kit/traveller-moves.glb` | The Traveller: model, moves and the three.js code to walk as it. See [kit/ASSETS.md](kit/ASSETS.md). |
 | `kit/warp-sound.js` | The sound of going through a portal, synthesised. |
+| `skills/open-warp/SKILL.md` | The skill for coding agents, built from `kit/AGENT.md` (`npm run build:skill`). |
 | `reference/warp.js` | Helpers: read an arrival, build a departure, validate a manifest. |
 | `relay/` | The reference relay for copresence: Cloudflare Workers and Durable Objects, `npx wrangler deploy`. |
 | `schema/warp.schema.json` | JSON Schema of the manifest. |
