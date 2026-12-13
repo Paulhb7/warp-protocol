@@ -27,7 +27,7 @@ test("the 2025 Vibe Jam names are understood", () => {
 
 test("a departure carries the traveller and a return address without old arrival fields", () => {
   const url = new URL(departUrl("https://the-warp.example/warp/", { name: "Paul", color: "#E879F9", speed: 3, from: "https://world.example/play?level=2&warp=0.1&name=Old&from=https://x.example/" }));
-  assert.equal(url.searchParams.get("warp"), "0.0.1");
+  assert.equal(url.searchParams.get("warp"), "0.0.2");
   assert.equal(url.searchParams.get("name"), "Paul");
   assert.equal(url.searchParams.get("color"), "e879f9");
   assert.equal(url.searchParams.get("speed"), "1", "speed is clamped to 0..1");
@@ -48,4 +48,12 @@ function fakeAudio() {
 test("every ring sound renders without errors, and its crossing lands at IMPACT", () => {
   assert.ok(STYLES.includes(STYLE), "the default style exists");
   for (const style of STYLES) assert.equal(renderWarp(fakeAudio(), 1, 0.8, style), 1 + IMPACT, style);
+});
+test("v0.0.2: the kit opens a portal on arrival and carries the headset mode", async () => {
+  const src = await (await import("node:fs/promises")).readFile(new URL("../kit/warp-kit.js", import.meta.url), "utf8");
+  assert.match(src, /export function arriveRing\(/);
+  assert.match(src, /options\.arrive !== false \? arriveRing\(me\.color\)/, "the arrival portal opens by default");
+  const three = await (await import("node:fs/promises")).readFile(new URL("../kit/warp-three.js", import.meta.url), "utf8");
+  assert.match(three, /export function warpXR\(/);
+  assert.match(three, /sessiongranted/);
 });

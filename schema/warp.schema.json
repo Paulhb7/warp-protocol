@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Paulhb7/warp-protocol/schema/warp.schema.json",
-  "title": "Agentic Open Warp Protocol \u00b7 world manifest v0.0.1",
+  "title": "Agentic Open Warp Protocol · world manifest v0.0.2",
   "type": "object",
   "required": [
     "warp",
@@ -13,6 +13,7 @@
   "properties": {
     "warp": {
       "enum": [
+        "0.0.2",
         "0.0.1",
         "0.1",
         "0.2"
@@ -101,6 +102,27 @@
               "name",
               "color",
               "speed"
+            ]
+          }
+        },
+        "avatar": {
+          "enum": [
+            "traveller",
+            "own"
+          ]
+        },
+        "relay": {
+          "type": "string",
+          "pattern": "^(wss://|ws://(localhost|127\\.0\\.0\\.1)(:[0-9]+)?/?)"
+        },
+        "xr": {
+          "type": "array",
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "immersive-vr",
+              "immersive-ar"
             ]
           }
         }

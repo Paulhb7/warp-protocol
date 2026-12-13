@@ -1,7 +1,8 @@
 # Roadmap
 
-Version 0.0.1 is the smallest thing that makes a network of worlds: a portal, an identity that travels,
-and seeing each other. What comes next, roughly in order; every item is open to discussion.
+Version 0.0.2 is the smallest thing that makes a network of worlds: a portal always at hand that opens
+on departure and on arrival, an identity that travels, a body to travel in, seeing each other when a
+world chooses it, and VR. What comes next, roughly in order; every item is open to discussion.
 
 ## Propagating assets between worlds
 A traveller should be able to carry something from one world to the next: a hat, a lantern, a pet, a

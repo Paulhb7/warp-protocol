@@ -1,19 +1,25 @@
 # The Agentic Open Warp Protocol
 
-**v0.0.1** · An open protocol to link the worlds people build in the browser with their AIs.
+**v0.0.2** · An open protocol to link the worlds people build in the browser with their AIs.
 
 Agentic intelligence can now build whole worlds, and open data puts the real world within reach. Thousands
 of worlds are being born, each alone behind its own link. This protocol is the door between them: step
 through a portal in one world, arrive in another as yourself, and meet the people there.
 
-## Three features
+## What a world gets
 
-1. **The portal.** A key (`P`) or a tap opens a ring of light; through it, a hub or another world.
-   Arriving travellers get a way back.
-2. **The traveller's identity travels.** Name, ring colour and the way home go with the traveller from
+1. **The portal, always at hand.** A visible ⟁ button (`⟁ Oasis` in The Warp) on every screen, and `P`: a ring of light opens;
+   through it, a hub or another world. Arriving travellers get a way back.
+2. **The arrival.** Nobody just appears: a ring in the traveller's colour opens onto the world, the
+   world already visible inside it. One line of the kit, over any page.
+3. **The traveller's identity travels.** Name, ring colour and the way home go with the traveller from
    world to world, in the link itself. No account needed, nothing tracked.
-3. **Copresence.** Travellers in the same world see each other, as silhouettes carrying a ring in their
-   colour. Anyone can travel alone in one click.
+4. **The Traveller.** A hooded body, rigged and animated, its trim in the traveller's colour, that any
+   world can lend its visitors, so they explore as the same figure everywhere. Or a world keeps its own.
+5. **Copresence, if the world chooses it.** Travellers in the same world see each other, through the
+   world's own relay on Cloudflare (one command on a free account). Anyone can travel alone in one click.
+6. **VR.** Worlds can open in a headset with WebXR; crossing a portal in VR carries the session on
+   where the browser allows it.
 
 Read the [specification](SPEC.md), and what comes next in the [roadmap](ROADMAP.md): carrying assets
 from one world to another, verified identity, voice nearby, federation.
@@ -25,15 +31,17 @@ free key and publishes your manifest, without changing your world's look or game
 
 | File | What it does |
 |---|---|
-| `kit/warp-kit.js` | Portal, arrival, identity, copresence, travelling alone. No dependencies. |
-| `kit/warp-three.js`, `kit/warp-traveller.js` | Draws the other travellers in a three.js scene. |
+| `kit/warp-kit.js` | Portal control, arrival portal, identity, copresence, travelling alone. No dependencies. |
+| `kit/warp-three.js` | Draws the other travellers in a three.js scene; VR (`warpXR`). |
+| `kit/warp-traveller.js`, `kit/traveller.glb`, `kit/traveller-moves.glb` | The Traveller: model, moves and the three.js code to walk as it. See [kit/ASSETS.md](kit/ASSETS.md). |
 | `kit/warp-sound.js` | The sound of going through a portal, synthesised. |
 | `reference/warp.js` | Helpers: read an arrival, build a departure, validate a manifest. |
+| `relay/` | The reference relay for copresence: Cloudflare Workers and Durable Objects, `npx wrangler deploy`. |
 | `schema/warp.schema.json` | JSON Schema of the manifest. |
 
 ## Implementations
 
-- **The Warp** and its hub, **the Nexus**: the first network of worlds using this protocol.
+- **The Warp** and its hub, **the Oasis**: the first network of worlds using this protocol.
 - **Project Atlas**: the universe from open data, the first world with a portal home.
 
 ## Contributing

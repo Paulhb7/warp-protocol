@@ -1,10 +1,11 @@
-// The Agentic Open Warp Protocol · reference kit v0.0.1: drop into any browser world (SPEC.md, AGENT.md).
+// The Agentic Open Warp Protocol · reference kit v0.0.2: drop into any browser world (SPEC.md, AGENT.md).
 // Portal, identity and copresence in one import.
 // One import gives the world: a hotkey that opens a ring and leaves for the Oasis, the arrival
 // (who came, from where, a way back) and, if enabled, copresence: other travellers in the same world.
 // No dependencies; copresence loads the Supabase client on demand.
 
-const VERSION = "0.0.1";
+const VERSION = "0.0.2";
+const XR_MODES = ["immersive-vr", "immersive-ar"];
 const HEX = /^#?[0-9a-f]{6}$/i;
 const clean = (text, max) => (typeof text === "string" ? text.replace(/[^\p{L}\p{N} ._-]/gu, "").replace(/\s+/g, " ").trim().slice(0, max) : "");
 const safeUrl = (value) => {
@@ -25,20 +26,74 @@ export function readArrival(search = location.search) {
     from: safeUrl(q.get("from") ?? q.get("ref") ?? ""),
     name: clean(q.get("name") ?? q.get("username") ?? "", 24),
     color: HEX.test(color) ? `#${color.toLowerCase()}` : "",
+    xr: XR_MODES.includes(q.get("xr")) ? q.get("xr") : "",   // the traveller left in a headset (SPEC.md §7)
   };
 }
 
 /** The link that leaves for `entry` carrying the traveller (SPEC.md §3). */
-export function departUrl(entry, { name, color, speed = 0, from = location.href } = {}) {
+export function departUrl(entry, { name, color, speed = 0, xr = "", from = location.href } = {}) {
   const url = new URL(entry);
   const here = new URL(from);
-  for (const k of ["warp", "from", "name", "color", "speed", "portal", "ref", "username"]) here.searchParams.delete(k);
+  for (const k of ["warp", "from", "name", "color", "speed", "xr", "portal", "ref", "username"]) here.searchParams.delete(k);
   url.searchParams.set("warp", VERSION);
   url.searchParams.set("from", here.href);
   if (clean(name, 24)) url.searchParams.set("name", clean(name, 24));
   if (HEX.test(color ?? "")) url.searchParams.set("color", color.replace(/^#/, "").toLowerCase());
   if (speed) url.searchParams.set("speed", String(Math.min(1, Math.max(0, speed))));
+  if (XR_MODES.includes(xr)) url.searchParams.set("xr", xr);
   return url.href;
+}
+
+/**
+ * The arrival (SPEC.md §3.4): the traveller comes out of a portal that opens onto this world. A ring of
+ * their colour opens from the centre of the screen; inside it the world is already there, outside it the
+ * Warp's night, until the ring passes the edges. Works over any page (2D, 3D, canvas or DOM); resolves
+ * when done. Shorter for people who ask for less motion.
+ */
+export function arriveRing(color = "#9fd3ff", ms = 2200) {
+  if (matchMedia?.("(prefers-reduced-motion: reduce)").matches) ms = 500;
+  return new Promise((done) => {
+    const c = document.createElement("canvas");
+    c.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483001;pointer-events:none";
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    c.width = innerWidth * dpr; c.height = innerHeight * dpr;
+    document.body.appendChild(c);
+    const g = c.getContext("2d"), w = c.width, h = c.height, cx = w / 2, cy = h / 2, R = Math.hypot(w, h) / 2;
+    const sparks = Array.from({ length: 70 }, () => ({ a: Math.random() * Math.PI * 2, v: 0.4 + Math.random() * 0.9, l: 0.02 + Math.random() * 0.06 }));
+    const t0 = performance.now(), ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);   // slow to open, then wide
+    const frame = (now) => {
+      const k = Math.min(1, (now - t0) / ms), e = ease(k), r = R * (0.015 + 1.2 * e);
+      g.clearRect(0, 0, w, h);
+      // the Warp's night outside the ring, the world inside it (a feathered hole)
+      g.globalCompositeOperation = "source-over";
+      g.fillStyle = `rgba(4,8,30,${1 - Math.max(0, (k - 0.7) / 0.3)})`; g.fillRect(0, 0, w, h);
+      g.globalCompositeOperation = "destination-out";
+      const hole = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+      hole.addColorStop(0, "rgba(0,0,0,1)"); hole.addColorStop(0.9, "rgba(0,0,0,1)"); hole.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = hole; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+      g.globalCompositeOperation = "lighter";
+      // light still pouring through as it opens
+      const glow = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+      glow.addColorStop(0, `rgba(232,241,255,${0.8 * (1 - e)})`); glow.addColorStop(1, "rgba(232,241,255,0)");
+      g.fillStyle = glow; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+      // the ring: the traveller's colour, a glacier line inside, turning segments outside
+      const fade = 1 - Math.max(0, (k - 0.8) / 0.2);
+      g.globalAlpha = fade; g.shadowColor = color; g.shadowBlur = 36 * dpr;
+      g.strokeStyle = color; g.lineWidth = Math.max(3 * dpr, r * 0.022); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = "#e8f1ff"; g.lineWidth = Math.max(1, r * 0.006); g.beginPath(); g.arc(cx, cy, r * 0.97, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = color; g.lineWidth = Math.max(2 * dpr, r * 0.01);
+      for (let s = 0; s < 6; s++) { const a = now / 500 + (s / 6) * Math.PI * 2; g.beginPath(); g.arc(cx, cy, r * 1.07, a, a + 0.45); g.stroke(); }
+      g.shadowBlur = 0;
+      for (const p of sparks) {   // sparks thrown off the rim
+        const d = r * (1 + p.v * 0.25 * e), x = cx + Math.cos(p.a) * d, y = cy + Math.sin(p.a) * d;
+        g.strokeStyle = `rgba(232,241,255,${0.7 * (1 - e)})`; g.lineWidth = dpr * 1.5;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(p.a) * R * p.l, y + Math.sin(p.a) * R * p.l); g.stroke();
+      }
+      g.globalAlpha = 1;
+      if (k < 1) requestAnimationFrame(frame); else { c.remove(); done(); }
+    };
+    requestAnimationFrame(frame);
+  });
 }
 
 const CSS = `
@@ -85,6 +140,8 @@ function openRing(color = "#9fd3ff", ms = 1100) {
  * @param {string} [options.hotkey] KeyboardEvent.code of the hotkey, "KeyP" by default
  * @param {boolean} [options.keepUrl] leave the arrival fields in the address (default: tidied once read)
  * @param {boolean} [options.sound] the ring's sound when leaving (default true; needs warp-sound.js next to the kit)
+ * @param {boolean} [options.arrive] on arrival, open a portal onto the world (SPEC.md §3.4; default true)
+ * @param {() => string} [options.xr] the immersive mode the traveller is in ("immersive-vr", or "" outside a headset)
  * @param {boolean | { pill?: boolean, toast?: boolean, labels?: boolean }} [options.ui] what the kit draws (default: all).
  *   A world that already shows its own arrival message passes { toast: false }.
  * @param {string | { url: string, key: string } | false} [options.copresence] the world's relay, "wss://...";
@@ -92,7 +149,7 @@ function openRing(color = "#9fd3ff", ms = 1100) {
  * @param {() => ({ position: number[], yaw?: number } | null)} [options.getState] where the traveller is, in the world's own units
  * @param {(vec3: number[]) => ({ x: number, y: number } | null)} [options.project] world position → screen pixels, for peer labels
  */
-/** Copresence rooms (SPEC.md §5): at most ROOM_MAX travellers each; the rest open `~2`, `~3`, ... */
+/** Copresence rooms (SPEC.md §6): at most ROOM_MAX travellers each; the rest open `~2`, `~3`, ... */
 export const ROOM_MAX = 20, ROOM_LIMIT = 50, STATE_EVERY_MS = 250;
 export const roomChannel = (base, n) => (n <= 1 ? base : `${base}~${n}`);
 /** Everyone orders a room the same way (time joined, then key): true when `key` is beyond the first `max`. */
@@ -110,11 +167,13 @@ export function init(options = {}) {
   // tidy the address once the traveller is read (pass keepUrl: true to leave it as it came)
   if (!options.keepUrl) {
     const u = new URL(location.href); let changed = false;
-    for (const k of ["warp", "from", "name", "color", "speed", "portal", "ref", "username"]) if (u.searchParams.has(k)) { u.searchParams.delete(k); changed = true; }
+    for (const k of ["warp", "from", "name", "color", "speed", "xr", "portal", "ref", "username"]) if (u.searchParams.has(k)) { u.searchParams.delete(k); changed = true; }
     if (changed) history.replaceState(history.state, "", u.pathname + (u.searchParams.toString() ? "?" + u.searchParams : "") + u.hash);
   }
   const stored = (() => { try { return JSON.parse(localStorage.getItem("warp.traveller")) ?? {}; } catch { return {}; } })();
   const me = { name: arrival.name || clean(stored.name ?? "", 24) || "Traveller", color: arrival.color || (HEX.test(stored.color ?? "") ? stored.color : "#9fd3ff"), solo: stored.solo === true };
+  // the traveller comes out of a portal that opens onto this world (SPEC.md §3.4)
+  const arrived = arrival.arrived && options.arrive !== false ? arriveRing(me.color) : Promise.resolve();
   const save = () => { try { localStorage.setItem("warp.traveller", JSON.stringify(me)); } catch {} };
   save();
   const listeners = { join: new Set(), leave: new Set(), state: new Set(), count: new Set() };
@@ -127,8 +186,8 @@ export function init(options = {}) {
   }
   let pill = null;
   if (parts.pill) {
-    pill = document.createElement("div"); pill.className = "warpkit-pill"; pill.title = "Open a ring to The Warp";
-    pill.innerHTML = `<span>⟁ The Warp</span><kbd></kbd><span class="n"></span><span class="v" role="button" tabindex="0"></span>`;
+    pill = document.createElement("div"); pill.className = "warpkit-pill"; pill.title = "Open a portal to the Oasis";
+    pill.innerHTML = `<span>⟁ Oasis</span><kbd></kbd><span class="n"></span><span class="v" role="button" tabindex="0"></span>`;
     pill.querySelector("kbd").textContent = hotkey.replace(/^Key|^Digit/, "");
     if (matchMedia("(pointer: coarse)").matches) pill.querySelector("kbd").remove();   // a touch screen has no key: tap the pill
     pill.addEventListener("click", (e) => { if (!e.target.closest(".v")) openPortal(); });
@@ -160,7 +219,7 @@ export function init(options = {}) {
     const crossing = sound?.warpSound.play() ? sound.IMPACT * 1000 : 0;
     await openRing(me.color, Math.max(1100, crossing));
     if (crossing) await new Promise((r) => setTimeout(r, 450)); // let the crossing ring out
-    location.href = departUrl(entry, { ...me, speed: 0.6 });
+    location.href = departUrl(entry, { ...me, speed: 0.6, xr: options.xr?.() ?? "" });
   }
   /** Opens the ring and leaves for the Oasis (or `entry`). */
   const openPortal = (entry = nexus) => leave(entry);
@@ -170,7 +229,7 @@ export function init(options = {}) {
   };
   addEventListener("keydown", onKey);
 
-  // ---------------------------------------------------------------- copresence (SPEC.md §5)
+  // ---------------------------------------------------------------- copresence (SPEC.md §6)
   let room = null, timer = null, lobby = null;
   const labels = new Map();
   const visit = crypto.randomUUID(); // this visit only, never stored
@@ -295,9 +354,11 @@ export function init(options = {}) {
 
   return {
     version: VERSION,
-    /** Which copresence room this traveller is in (1, 2, ...: SPEC.md §5). */
+    /** Which copresence room this traveller is in (1, 2, ...: SPEC.md §6). */
     get room() { return roomIndex; },
     arrival,
+    /** Resolves when the arrival portal has opened (at once when the traveller did not come through one). */
+    arrived,
     traveller: me,
     openPortal,
     setSolo,

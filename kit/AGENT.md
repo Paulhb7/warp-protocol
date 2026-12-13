@@ -1,6 +1,6 @@
 # Add the Agentic Open Warp Protocol to this world (instructions for AI coding agents)
 
-You are adding the **Agentic Open Warp Protocol** (v0.0.1, see SPEC.md) to a browser world, so it joins
+You are adding the **Agentic Open Warp Protocol** (v0.0.2, see SPEC.md) to a browser world, so it joins
 The Warp, an open network of browser worlds linked by rings: a traveller presses a key, a ring of light opens, and they leave for the Oasis, the network's
 welcome world, from which they can come back. Optionally, travellers in the same world see each other
 (copresence). Do exactly the steps below; do not change the world's own controls, look or gameplay
@@ -37,22 +37,61 @@ const warp = init({
   point on the ground just in front of the camera (so other travellers see you standing in the scene),
   and the camera's heading.
 - If the world already has a key bound to P, choose another free key and tell the user which one.
-- The kit shows a small "⟁ The Warp" pill bottom-left, an "Arrived from …" message with a Back button
-  when someone came through a ring, and the opening ring animation. Keep them. If the world already
+- The kit shows a small "⟁ Oasis" pill bottom-left (the **portal control**: the protocol requires it on
+  every screen, touch screens included; never remove it), an "Arrived from …" message with a Back button,
+  **the arrival portal** (a ring in the traveller's colour opens onto the world when they arrive through
+  one; required) and the departure ring. Keep them. `await warp.arrived` if the world wants to start
+  something once the portal has opened. If the world already
   shows its own arrival message or Back portal, pass `ui: { toast: false }` (the pill stays).
 - If the world already has its own portals that navigate, check `warp.leaving` before starting one, so
   two departures never race; keep the world's portals as they are otherwise.
 
-## Copresence: the world hosts its own relay
+## The Traveller: let them explore as the Traveller (optional)
 
-Seeing other travellers needs a relay, and **each world hosts its own** (the Warp does not pay for other
-worlds). Ask the user whether they want copresence; if yes:
+If the world has a player character or a walking camera, ask the user whether travellers should explore
+it **as the Traveller**, the protocol's shared body (SPEC.md §5). If yes (three.js):
+
+```js
+import { makeTraveller, loadTravellerModel, HEIGHT } from "./warp-traveller.js";   // + traveller.glb, traveller-moves.glb
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"; import { clone } from "three/addons/utils/SkeletonUtils.js";
+await loadTravellerModel({ loader: new GLTFLoader(), clone, THREE });
+const body = makeTraveller(THREE, warp.traveller.color, { scale: PLAYER_HEIGHT / HEIGHT });
+scene.add(body.group);
+// each frame: body.group.position / rotation.y from the player, then
+body.update(dt, seconds, speed);   // speed 0..1: 0 standing, it walks, then runs
+```
+
+Put the camera behind it (third person) and keep the world's own controls. Add `"avatar": "traveller"`
+to `arrival` in the manifest. If the world keeps its own body (a ship, a car), add `"avatar": "own"` and
+carry the traveller's colour on it.
+
+## Copresence: the world's choice, on its own relay
+
+Copresence is optional: **ask the user whether they want it**. Seeing other travellers needs a relay,
+and **each world hosts its own** (the Warp does not pay for other worlds). If yes:
 1. Copy `relay/` from https://github.com/Paulhb7/warp-protocol into the project.
 2. Set `ALLOWED_ORIGINS` in its `wrangler.toml` to the world's origin.
 3. Ask the user to run `npx wrangler deploy` in `relay/` (they log in to their own Cloudflare account;
    never ask for their credentials). It prints the relay's address, `https://warp-relay.<them>.workers.dev`.
-4. Use `wss://` + that host as `COPRESENCE`, and add `"relay": "wss://..."` to `arrival` in the manifest.
-Without a relay, set `copresence: false`: the portal and the identity still work.
+4. Use `wss://` + that host as `COPRESENCE`, and add `"copresence": true, "relay": "wss://..."` to
+   `arrival` in the manifest.
+Without a relay, set `copresence: false` and `"copresence": false`: the portal and the identity still work.
+
+## VR (optional, three.js with WebXR)
+
+If the user wants the world in a headset:
+
+```js
+import { warpXR } from "./warp-three.js";
+renderer.xr.enabled = true;                         // and draw with renderer.setAnimationLoop(...)
+let xr = null;
+const warp = init({ /* ... */, xr: () => xr?.mode() ?? "" });   // portal links say "xr=immersive-vr"
+xr = warpXR(THREE, renderer, scene, camera, warp);  // Enter VR, the session continued across portals,
+                                                    // B / Y opens the portal, the arrival ring in the headset
+```
+
+Add `"xr": ["immersive-vr"]` to `arrival`. In a headset never move the camera on its own (no flying
+arrivals), and keep the world's locomotion as it is.
 
 ## 3. Show the other travellers (only if copresence is on)
 
@@ -83,12 +122,14 @@ switch reachable. If the world hides the pill, give it its own switch calling `w
 Create `/.well-known/warp.json` at the root of the site (see SPEC.md §2), with the world's real name,
 its entry URL, a one-line description, a 16:9 preview image, its colour, its rating (`everyone`, `teen`
 or `mature`, honestly) and `"arrival": { "returnPortal": true, "hotkey": "KeyP", "copresence": true|false }`
-(`hotkey` is the `KeyboardEvent.code` you chose). Use `"warp": "0.0.1"`.
+(`hotkey` is the `KeyboardEvent.code` you chose; add `avatar`, `relay` and `xr` as above). Use `"warp": "0.0.2"`.
 If the host cannot serve `/.well-known/`, put `warp.json` next to the world's page and tell the user.
 
 ## 5. Check
 - Press the hotkey: the ring opens and the page goes to the Oasis with `?warp=…&from=…&name=…` in the address.
-- Open the world with `?warp=0.2&from=https://example.org/&name=Test`: the arrival message shows, and Back leads to example.org.
+- Open the world with `?warp=0.0.2&from=https://example.org/&name=Test&color=38bdf8`: a blue ring opens
+  onto the world, the arrival message shows, and Back leads to example.org.
+- The "⟁ Oasis" control is visible on a phone-sized window too.
 - With copresence on, open the world in two browser windows: each sees the other.
 
 ## Rules

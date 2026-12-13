@@ -33,6 +33,10 @@ export function setWind({ direction, strength } = {}) { if (direction && wind.wi
 // the hands: shown, or kept inside the sleeves (the model has no fingers; hidden, the walk reads calmer)
 let showHands = true;
 export function setHands(show) { showHands = Boolean(show); }
+// a softer Traveller (yours and the others' solid ones): "veil" (its edges melt into the air), "halo" (a
+// blurred shell of light around it), "mist" (its outline shimmers, grain by grain); null: as modelled
+let softStyle = null;
+export function setSoftness(name) { softStyle = ["veil", "halo", "mist"].includes(name) ? name : null; }
 let cloakStyle = "indigo";   // the Traveller's cloak: indigo, its edges lit in the traveller's colour
 export function setCloakStyle(name) { if (CLOAKS[name]) cloakStyle = name; }
 // The moves: the walk comes with the model; idle, run, look, wave and dance come from traveller-moves.glb
@@ -121,6 +125,8 @@ function modelBody(THREE, tint, ghost = false) {
     o.frustumCulled = false;   // a skinned walk moves outside its bind bounds: never cull it by mistake
     o.material = o.material.clone();
     if (ghost) { o.material.transparent = true; o.material.opacity = 0.34; o.material.depthWrite = false; }
+    const soft = ghost ? null : softStyle;
+    if (soft === "veil") o.material.transparent = true;
     o.material.onBeforeCompile = (sh) => {   // the light cyan trim of the cloth, in the traveller's colour
       sh.uniforms.trimColor = trimColor; Object.assign(sh.uniforms, cloak, wind);
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nuniform float windTime, windStrength, windBase, windHeight; uniform vec3 windDir;")
@@ -135,7 +141,7 @@ function modelBody(THREE, tint, ghost = false) {
             transformed += dir * windHeight * 0.08 * windStrength * reach * (gust + flutter * 0.5);
             transformed.y += windHeight * 0.012 * windStrength * reach * flutter;
           }`);
-      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 trimColor, cloakTint; uniform float gain, sheen, own;")
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 trimColor, cloakTint; uniform float gain, sheen, own, windTime;")
         .replace("#include <map_fragment>", `#include <map_fragment>
           float trimMask = smoothstep(0.32, 0.55, diffuseColor.b) * smoothstep(0.06, 0.2, diffuseColor.b - diffuseColor.r) * smoothstep(0.3, 0.55, diffuseColor.g);
           vec3 trimmed = trimColor * (0.55 + dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)));
@@ -144,10 +150,21 @@ function modelBody(THREE, tint, ghost = false) {
           float edgeLight = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0);
           vec3 sheenColor = mix(vec3(0.62, 0.72, 1.0), trimColor, own);
           totalEmissiveRadiance = trimColor * trimMask * 1.4 + diffuseColor.rgb * 0.06 + sheenColor * edgeLight * sheen * (1.0 - trimMask);
-          ${ghost ? "totalEmissiveRadiance += sheenColor * edgeLight * 0.9; diffuseColor.a *= 0.55 + 0.9 * edgeLight;" : ""}`);
+          ${ghost ? "totalEmissiveRadiance += sheenColor * edgeLight * 0.9; diffuseColor.a *= 0.55 + 0.9 * edgeLight;" : ""}
+          ${soft === "veil" ? "float facing = abs(dot(normal, normalize(vViewPosition))); diffuseColor.a *= 0.75 * smoothstep(0.12, 0.98, facing); totalEmissiveRadiance += sheenColor * edgeLight * 0.6;" : ""}
+          ${soft === "mist" ? "float facingM = abs(dot(normal, normalize(vViewPosition))); float edgeM = 1.0 - smoothstep(0.08, 0.95, facingM); if (fract(sin(dot(floor(gl_FragCoord.xy) + floor(windTime * 30.0) * vec2(7.13, 3.71), vec2(12.9898, 78.233))) * 43758.5453) < edgeM * 0.9) discard; totalEmissiveRadiance += sheenColor * edgeM * 0.4;" : ""}`);
     };
-    o.material.customProgramCacheKey = () => (ghost ? "warp-traveller-ghost" : "warp-traveller-cloak-wind");
+    o.material.customProgramCacheKey = () => (ghost ? "warp-traveller-ghost" : `warp-traveller-cloak-wind-${soft ?? "plain"}`);
   });
+  if (!ghost && softStyle === "halo") {   // two shells of light just outside the body, fainter further out: a blurred outline
+    const bodies = []; figure.traverse((o) => { if (o.isSkinnedMesh) bodies.push(o); });
+    for (const [k, a] of [[0.012, 0.22], [0.03, 0.12], [0.06, 0.06]]) for (const b of bodies) {
+      const m = new THREE.MeshBasicMaterial({ color: tint.clone().lerp(new THREE.Color(0xbfd8ff), 0.6).multiplyScalar(1.6), transparent: true, opacity: a, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide, toneMapped: false });   // the back faces of a slightly larger body: a rim around the silhouette
+      m.onBeforeCompile = (sh) => { sh.uniforms.reach = { value: k * (1 / model.k) * HEIGHT * 0.5 }; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nuniform float reach;").replace("#include <skinning_vertex>", "#include <skinning_vertex>\n transformed += normalize(objectNormal) * reach;"); };
+      m.customProgramCacheKey = () => "warp-traveller-halo";
+      const shell = new THREE.SkinnedMesh(b.geometry, m); shell.bind(b.skeleton, b.bindMatrix); shell.frustumCulled = false; b.parent.add(shell); shell.position.copy(b.position); shell.quaternion.copy(b.quaternion); shell.scale.copy(b.scale);
+    }
+  }
   const mixer = new THREE.AnimationMixer(figure), actions = {};
   for (const [name, clip] of Object.entries(model.clips)) {
     if (!clip || /^(idle|walk|run)_/.test(name)) continue;
