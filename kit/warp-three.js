@@ -3,7 +3,7 @@
 //   showPeers(THREE, scene, warp);
 // Each traveller is the Traveller (warp-traveller.js): a silhouette carrying a ring of light in their
 // colour, with their name above, eased toward the last position they shared.
-import { makeTraveller } from "./warp-traveller.js";
+import { makeTraveller, loadTravellerModel, hasTravellerModel, HEIGHT } from "./warp-traveller.js";
 
 function nameSprite(THREE, text, color) {
   const c = document.createElement("canvas"); c.width = 512; c.height = 96;
@@ -17,11 +17,13 @@ function nameSprite(THREE, text, color) {
   return sprite;
 }
 
-export function showPeers(THREE, scene, warp, { height = 1.7, scale = 1 } = {}) {
+export function showPeers(THREE, scene, warp, { height = 1.7, scale = 1, loader = null, clone = null } = {}) {
+  // with a GLTFLoader and SkeletonUtils.clone, peers are the 3D Traveller with its moves (kit/traveller.glb)
+  if (loader && clone) loadTravellerModel({ loader, clone, THREE });
   const avatars = new Map();
   const add = ({ key, name, color }) => {
     if (avatars.has(key)) return;
-    const w = makeTraveller(THREE, color, { scale: (height / 1.6) * scale });
+    const w = makeTraveller(THREE, color, { scale: (height / (hasTravellerModel() ? HEIGHT : 1.6)) * scale });
     const label = nameSprite(THREE, name, color); label.position.y = 2.1; w.group.add(label);
     w.group.visible = false; scene.add(w.group);
     avatars.set(key, { g: w.group, w, label, target: null });

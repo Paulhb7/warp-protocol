@@ -1,6 +1,6 @@
 // The Agentic Open Warp Protocol · reference kit v0.0.1: drop into any browser world (SPEC.md, AGENT.md).
 // Portal, identity and copresence in one import.
-// One import gives the world: a hotkey that opens a ring and leaves for the Nexus, the arrival
+// One import gives the world: a hotkey that opens a ring and leaves for the Oasis, the arrival
 // (who came, from where, a way back) and, if enabled, copresence: other travellers in the same world.
 // No dependencies; copresence loads the Supabase client on demand.
 
@@ -81,7 +81,7 @@ function openRing(color = "#9fd3ff", ms = 1100) {
 /**
  * Starts the kit.
  * @param {object} [options]
- * @param {string} [options.nexus] where the hotkey leads (The Warp's Nexus)
+ * @param {string} [options.nexus] where the hotkey leads (The Warp's Oasis)
  * @param {string} [options.hotkey] KeyboardEvent.code of the hotkey, "KeyP" by default
  * @param {boolean} [options.keepUrl] leave the arrival fields in the address (default: tidied once read)
  * @param {boolean} [options.sound] the ring's sound when leaving (default true; needs warp-sound.js next to the kit)
@@ -162,7 +162,7 @@ export function init(options = {}) {
     if (crossing) await new Promise((r) => setTimeout(r, 450)); // let the crossing ring out
     location.href = departUrl(entry, { ...me, speed: 0.6 });
   }
-  /** Opens the ring and leaves for the Nexus (or `entry`). */
+  /** Opens the ring and leaves for the Oasis (or `entry`). */
   const openPortal = (entry = nexus) => leave(entry);
   const onKey = (e) => {
     const typing = e.target instanceof HTMLElement && e.target.closest("input, textarea, select, [contenteditable=true]");

@@ -13,7 +13,7 @@ Version 0.0.1 defines three things: **the portal**, **the propagation of the tra
 - **World**: a web page someone can enter in a browser: a game, a 3D scene, a map, an art piece.
 - **Portal**: anything in a world that sends the traveller to another world: a ring, a door, a key.
 - **Traveller**: the person moving between worlds.
-- **Hub**: a world whose portals lead to many worlds (for example the Nexus of The Warp).
+- **Hub**: a world whose portals lead to many worlds (for example the Oasis of The Warp).
 - **Relay**: a realtime channel through which travellers in the same world see each other.
 
 ## 2. The manifest: a world says who it is

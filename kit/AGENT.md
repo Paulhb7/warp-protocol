@@ -1,7 +1,7 @@
 # Add the Agentic Open Warp Protocol to this world (instructions for AI coding agents)
 
 You are adding the **Agentic Open Warp Protocol** (v0.0.1, see SPEC.md) to a browser world, so it joins
-The Warp, an open network of browser worlds linked by rings: a traveller presses a key, a ring of light opens, and they leave for the Nexus, the network's
+The Warp, an open network of browser worlds linked by rings: a traveller presses a key, a ring of light opens, and they leave for the Oasis, the network's
 welcome world, from which they can come back. Optionally, travellers in the same world see each other
 (copresence). Do exactly the steps below; do not change the world's own controls, look or gameplay
 beyond them.
@@ -62,6 +62,9 @@ Without a relay, set `copresence: false`: the portal and the identity still work
 import * as THREE from "three";
 import { showPeers } from "./warp-three.js";
 showPeers(THREE, scene, warp, { height: 1.7 });   // the world's player height, in its units
+// For the 3D Traveller (walking, idle, waving), also pass the loaders the world already has:
+//   import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"; import { clone } from "three/addons/utils/SkeletonUtils.js";
+//   showPeers(THREE, scene, warp, { height: 1.7, loader: new GLTFLoader(), clone });   // copy traveller.glb and traveller-moves.glb next to the kit
 // other travellers appear as silhouettes carrying a ring in their colour, with their name
 ```
 
@@ -84,7 +87,7 @@ or `mature`, honestly) and `"arrival": { "returnPortal": true, "hotkey": "KeyP",
 If the host cannot serve `/.well-known/`, put `warp.json` next to the world's page and tell the user.
 
 ## 5. Check
-- Press the hotkey: the ring opens and the page goes to the Nexus with `?warp=…&from=…&name=…` in the address.
+- Press the hotkey: the ring opens and the page goes to the Oasis with `?warp=…&from=…&name=…` in the address.
 - Open the world with `?warp=0.2&from=https://example.org/&name=Test`: the arrival message shows, and Back leads to example.org.
 - With copresence on, open the world in two browser windows: each sees the other.
 
