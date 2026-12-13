@@ -34,7 +34,11 @@ let cloakStyle = "indigo";   // the Traveller's cloak: indigo, its edges lit in 
 export function setCloakStyle(name) { if (CLOAKS[name]) cloakStyle = name; }
 // The moves: the walk comes with the model; idle, run, look, wave and dance come from traveller-moves.glb
 // (models made on the same skeleton), cleaned to sit on this body.
-const MOVES = ["idle", "run", "look", "wave", "dance"];
+const MOVES = ["idle_a", "idle_b", "idle_c", "run", "look", "wave", "dance", "jump"];
+// three calm ways to stand still; setIdleStyle("a" | "b" | "c") before the model loads
+let idleStyle = "a";
+export function setIdleStyle(name) { if (/^[abc]$/.test(name)) idleStyle = name; }
+const CALM = { LeftArm: 0.55, RightArm: 0.55, LeftForeArm: 0.7, RightForeArm: 0.7, LeftHand: 0.9, RightHand: 0.9 };   // how much the arms keep still when walking
 export async function loadTravellerModel({ loader, clone, THREE, url = new URL("./traveller.glb", import.meta.url).href, moves = new URL("./traveller-moves.glb", import.meta.url).href, timeout = 8000 }) {
   try {
     const timed = (job) => Promise.race([job, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), timeout))]);
@@ -65,7 +69,7 @@ export async function loadTravellerModel({ loader, clone, THREE, url = new URL("
       const ours = probe.getObjectByName("Hips")?.position.y, theirs = extra.scene.getObjectByName("Hips")?.position.y;
       const ratio = ours && theirs ? ours / theirs : 1;
       for (const c of extra.animations) {
-        const name = MOVES.find((m) => c.name.toLowerCase().includes(m)); if (!name) continue;
+        const name = MOVES.find((m) => c.name.toLowerCase() === m); if (!name) continue;
         const tracks = c.tracks.filter((tr) => tr.name.endsWith(".quaternion") || tr.name === "Hips.position").map((tr) => {
           if (tr.name !== "Hips.position") return tr;
           const t2 = tr.clone(), v0 = [t2.values[0], t2.values[2]];
@@ -75,6 +79,10 @@ export async function loadTravellerModel({ loader, clone, THREE, url = new URL("
         clips[name] = new THREE.AnimationClip(name, c.duration, tracks);
       }
     }
+    clips.idle = clips[`idle_${idleStyle}`] ?? clips.idle_a ?? null;
+    // the arms at rest (from the idle), so they stay along the body when walking instead of flailing
+    const calm = {};
+    if (clips.idle) { mixer.stopAllAction(); mixer.clipAction(clips.idle).play(); mixer.setTime(0); for (const name of Object.keys(CALM)) { const b = probe.getObjectByName(name); if (b) calm[name] = b.quaternion.clone(); } }
     // how fast a walk or a run moves over the ground (metres a second at full size), so feet never slide
     const paceOf = (clip) => {
       if (!clip) return null;
@@ -87,7 +95,7 @@ export async function loadTravellerModel({ loader, clone, THREE, url = new URL("
     const paces = { walk: paceOf(walk) ?? 1.3, run: paceOf(clips.run) };
     wind.windDir.value ??= new THREE.Vector3(0.8, 0, -0.6).normalize();
     wind.windBase.value = box.min.y; wind.windHeight.value = Math.max(0.01, box.max.y - box.min.y);
-    model = { scene: gltf.scene, clips, clone, k, armOut, paces, offset: new THREE.Vector3(-(box.min.x + box.max.x) / 2 * k, -box.min.y * k, -(box.min.z + box.max.z) / 2 * k) };
+    model = { scene: gltf.scene, clips, clone, k, armOut, calm, paces, offset: new THREE.Vector3(-(box.min.x + box.max.x) / 2 * k, -box.min.y * k, -(box.min.z + box.max.z) / 2 * k) };
     return true;
   } catch { return false; }
 }
@@ -132,13 +140,14 @@ function modelBody(THREE, tint) {
   });
   const mixer = new THREE.AnimationMixer(figure), actions = {};
   for (const [name, clip] of Object.entries(model.clips)) {
-    if (!clip) continue;
+    if (!clip || /^idle_/.test(name)) continue;
     const act = (actions[name] = mixer.clipAction(clip)); act.play(); act.setEffectiveWeight(0); act.w = 0;
-    if (name === "wave") { act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; }
+    if (name === "wave" || name === "jump") { act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; }
     else act.time = Math.random() * clip.duration;   // not everyone in step
   }
   const arms = Object.entries(model.armOut).map(([name, out]) => ({ bone: figure.getObjectByName(name), out })).filter((a) => a.bone);
-  return { holder, fit, mixer, actions, arms, mood: null, waving: 0 };
+  const calm = Object.entries(model.calm).map(([name, q]) => ({ bone: figure.getObjectByName(name), q, k: CALM[name] })).filter((c) => c.bone);
+  return { holder, fit, mixer, actions, arms, calm, mood: null, waving: 0, gestureName: null };
 }
 
 export const LOOKS = ["ink", "hood", "first", "classic", "hood-down", "visor", "scarf", "hat"];   // "ink" is the Traveller's own look
@@ -248,7 +257,7 @@ export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111
   // the ring of light, in the traveller's colour
   const ringMat = new THREE.MeshBasicMaterial({ color: tint.clone().multiplyScalar(2.2), toneMapped: false });
   const ringY = figure ? HEIGHT * 0.59 : 1.0;   // at the waist: higher on the tall 3D Traveller
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(figure ? HEIGHT * 0.2 : 0.44, 0.012, 8, 96), ringMat); ring.position.y = ringY; body.add(ring);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(figure ? HEIGHT * 0.27 : 0.44, figure ? 0.018 : 0.012, 8, 96), ringMat); ring.position.y = ringY; body.add(ring);
   const light = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow(THREE), color: tint, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
   light.scale.set(1.6, 1.6, 1); light.position.y = ringY; body.add(light);
   // a soft glow behind, so the silhouette reads against a dark ground
@@ -264,7 +273,9 @@ export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111
   return {
     group,
     /** A one-off gesture ("wave"), when the model has it. */
-    gesture(name) { const act = figure?.actions[name]; if (!act) return false; act.reset().play(); figure.waving = act.getClip().duration; return true; },
+    gesture(name) { const act = figure?.actions[name]; if (!act || figure.waving > 0) return false; act.reset().play(); figure.waving = act.getClip().duration; figure.gestureName = name; return true; },
+    /** A jump (when the model has it); returns how long it lasts, in seconds, or 0. */
+    jump() { return this.gesture("jump") ? figure.actions.jump.getClip().duration : 0; },
     /** What they do when standing: "look", "dance" or null (idle). */
     setMood(name) { if (figure) figure.mood = name || null; },
     setColor(next) { tint.set(next); rimColor.value.copy(tint).lerp(new THREE.Color(0x9fd3ff), 0.35); ringMat.color.copy(tint).multiplyScalar(2.2); light.material.color.copy(tint); pool.material.color.copy(tint); back?.material.color.copy(tint).lerp(new THREE.Color(0x9fd3ff), 0.5); },
@@ -280,13 +291,16 @@ export function makeTraveller(THREE, color = "#9fd3ff", { scale = 1, ink = 0x111
         const moving = metres > 0.15 * size || (speed > 0.05 && figure.v === undefined);
         const running = moving && A.run && metres > 2.4 * size;
         if (figure.waving > 0) figure.waving -= dt;
-        const now = moving ? (running ? "run" : "walk") : figure.waving > 0 && A.wave ? "wave" : figure.mood && A[figure.mood] ? figure.mood : A.idle ? "idle" : "walk";
+        const gesture = figure.waving > 0 ? figure.gestureName : null;   // a wave stops when you move; a jump does not
+        const now = gesture === "jump" && A.jump ? "jump" : moving ? (running ? "run" : "walk") : gesture && A[gesture] ? gesture : figure.mood && A[figure.mood] ? figure.mood : A.idle ? "idle" : "walk";
         for (const [name, act] of Object.entries(A)) { act.w += ((name === now ? 1 : 0) - act.w) * Math.min(1, dt * 6); act.setEffectiveWeight(act.w); }
         if (A.walk) A.walk.timeScale = now === "walk" ? Math.max(0.5, Math.min(2.4, metres / (model.paces.walk * size))) : !A.idle && !moving ? 0 : 1;
         if (A.run) A.run.timeScale = model.paces.run ? Math.max(0.6, Math.min(2, metres / (model.paces.run * size))) : 1;
         figure.mixer.update(dt);
-        const open = 1 - (A.wave?.w ?? 0) - (A.dance?.w ?? 0);   // arms away from the body, except when waving or dancing
-        if (open > 0.01) for (const a of figure.arms) a.bone.quaternion.premultiply(new THREE.Quaternion().slerp(a.out, open));
+        const walking = (A.walk?.w ?? 0) + (A.run?.w ?? 0);   // walking, the arms stay along the body
+        if (walking > 0.01) for (const c of figure.calm) c.bone.quaternion.slerp(c.q, Math.min(1, walking) * c.k);
+        const open = (A.idle?.w ?? 0) + (A.look?.w ?? 0);   // standing, a little away from the body
+        if (open > 0.01) for (const a of figure.arms) a.bone.quaternion.premultiply(new THREE.Quaternion().slerp(a.out, Math.min(1, open)));
         ring.rotation.set(1.2 + Math.sin(t * 0.8) * 0.25, t * 1.4, 0.3);
         return;
       }
