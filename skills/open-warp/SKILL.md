@@ -50,9 +50,9 @@ const warp = init({
 });
 ```
 
-- **Copresence config at runtime**: if the user gives you a URL to a config module instead of the values,
-  load it before `init` and fall back to `false` if it fails:
-  `const c = await import(CONFIG_URL).then((m) => ({ url: m.SUPABASE_URL, key: m.SUPABASE_KEY })).catch(() => false);`
+- **Copresence config at runtime**: if the user gives you a URL to a config module instead of the relay's
+  address, load it before `init` and fall back to `false` if it fails:
+  `const COPRESENCE = await import(CONFIG_URL).then((m) => m.RELAY_URL || false).catch(() => false);`
 
 - `getState` must return the player's **current** position as three finite numbers, and the heading in
   radians if there is one. If the world has no player (a map, a gallery, a drifting camera), return the

@@ -2,7 +2,7 @@
 // Portal, identity and copresence in one import.
 // One import gives the world: a hotkey that opens a ring and leaves for the Oasis, the arrival
 // (who came, from where, a way back) and, if enabled, copresence: other travellers in the same world.
-// No dependencies; copresence loads the Supabase client on demand.
+// No dependencies; copresence goes through the world's own relay, a WebSocket (a Supabase project from earlier drafts still works).
 
 const VERSION = "0.0.2";
 const XR_MODES = ["immersive-vr", "immersive-ar"];
