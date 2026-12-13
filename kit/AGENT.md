@@ -46,6 +46,23 @@ const warp = init({
 - If the world already has its own portals that navigate, check `warp.leaving` before starting one, so
   two departures never race; keep the world's portals as they are otherwise.
 
+## Arriving from the Oasis, leaving for it (three.js worlds)
+
+The kit ships the Oasis's own way in and out, so every world feels like the same network:
+- **Arrival**: the kit opens a ring onto the world and plays the Oasis's five-second theme (`oasis-sting.mp3`,
+  next to the kit; `sting: false` to leave it out). Nothing to add.
+- **Departure**: in a three.js world, give the kit the Oasis's portal: pressing P (or the ⟁ Oasis button)
+  then opens a ring in the world, like an eye, the Oasis seen through it, and the view goes through.
+
+```js
+import { oasisPortal } from "./warp-three.js";   // + oasis-view.jpg next to it
+const warp = init({ /* ... */, portal: oasisPortal(THREE, scene, camera, {
+  at: () => /* a THREE.Vector3 a few steps ahead of the player, at head height */,
+}) });
+```
+
+While `window.__warpLeaving` is true the world must not move its camera (the portal flies it).
+
 ## The Traveller: let them explore as the Traveller (optional)
 
 If the world has a player character or a walking camera, ask the user whether travellers should explore

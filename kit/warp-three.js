@@ -130,3 +130,50 @@ export function warpXR(THREE, renderer, scene, camera, warp, { button = true } =
     dispose() { cancelAnimationFrame(rafPoll); xr?.removeEventListener?.("sessiongranted", granted); el?.remove(); session?.end(); },
   };
 }
+
+/**
+ * The portal to the Oasis, in the world (SPEC.md §3.3): a ring of light in the traveller's colour opens like
+ * an eye a few steps ahead of the camera, the Oasis seen through it (oasis-view.jpg, next to the kit), then
+ * the view goes through. Give it to the kit, which then leaves through it instead of its flat ring:
+ *   const warp = init({ ..., portal: oasisPortal(THREE, scene, camera) });
+ * In a headset the camera does not fly: the ring comes to the traveller instead (warpXR).
+ * @returns {(color: string) => Promise<void>} resolves once the traveller has gone through
+ */
+export function oasisPortal(THREE, scene, camera, { image = new URL("./oasis-view.jpg", import.meta.url).href, distance = 6, radius = 2.2, at = null } = {}) {
+  // at(): where the ring's centre should stand, e.g. a few steps ahead of the traveller at head height;
+  // by default, `distance` ahead of the camera, a little below it
+  const view = new THREE.TextureLoader().load(image, (t) => { t.colorSpace = THREE.SRGBColorSpace; });
+  return (color = "#9fd3ff") => new Promise((done) => {
+    const tint = new THREE.Color(color), g = new THREE.Group();
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(radius, 96), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: { view: { value: view }, open: { value: 0 }, time: { value: 0 }, tint: { value: tint }, flash: { value: 0 } },
+      vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+      fragmentShader: `varying vec2 vUv; uniform sampler2D view; uniform float open, time, flash; uniform vec3 tint;
+        void main(){ vec2 p = vUv * 2. - 1.; float lid = 1. - open; if (abs(p.y) > (1. - lid) * sqrt(max(0., 1. - p.x * p.x)) + 0.001) discard;   // an eye opening
+          vec2 q = vec2(0.5 + p.x * 0.28, 0.5 + p.y * 0.5); vec3 col = texture2D(view, q).rgb;
+          float r = length(p); float swirl = 0.5 + 0.5 * sin(atan(p.y, p.x) * 6. + r * 12. - time * 2.5);
+          col = mix(col, tint, smoothstep(0.75, 1., r) * 0.5) + vec3(0.6, 0.8, 1.) * swirl * smoothstep(0.85, 1., r) * 0.25;
+          col = mix(col, vec3(0.92, 0.96, 1.), flash);   // into the light
+          gl_FragColor = vec4(col, smoothstep(1., 0.94, r)); }` }));
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(radius, radius * 0.022, 16, 160), new THREE.MeshBasicMaterial({ color: tint.clone().multiplyScalar(2), toneMapped: false }));
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(radius, radius * 0.1, 16, 160), new THREE.MeshBasicMaterial({ color: tint, transparent: true, opacity: 0.15, blending: THREE.AdditiveBlending, depthWrite: false }));
+    g.add(disc, rim, halo);
+    const eye = camera.getWorldPosition(new THREE.Vector3()), dir = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+    g.position.copy(at?.() ?? eye.clone().addScaledVector(dir, distance).add(new THREE.Vector3(0, -0.6, 0))); g.lookAt(eye.x, g.position.y, eye.z); scene.add(g);
+    const look0 = eye.clone().add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(10)), looking = new THREE.Vector3();
+    const from = eye.clone(), dive = g.position.clone().sub(eye).setY(0).normalize(), to = g.position.clone().addScaledVector(dive, -0.35), t0 = performance.now(), OPEN = 1100, DIVE = 1100;
+    const step = (now) => {
+      const k = now - t0, o = Math.min(1, k / OPEN), e = o * o * (3 - 2 * o);
+      disc.material.uniforms.open.value = e; disc.material.uniforms.time.value = k / 1000;
+      g.scale.setScalar(0.6 + 0.4 * e); halo.material.opacity = 0.15 + 0.2 * Math.sin(k / 180) ** 2;
+      if (k <= OPEN) camera.lookAt(looking.lerpVectors(look0, g.position, e));   // the view turns to the ring as it opens
+      if (k > OPEN) {   // through it
+        const d = Math.min(1, (k - OPEN) / DIVE), de = d * d; disc.material.uniforms.flash.value = Math.max(0, (d - 0.45) / 0.55);
+        camera.position.lerpVectors(from, to, de); camera.lookAt(looking.lerpVectors(g.position, to.clone().addScaledVector(dive, 5), d));
+        if (d >= 1) { done(); return; }
+      }
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}

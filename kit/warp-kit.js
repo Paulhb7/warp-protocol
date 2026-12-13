@@ -141,6 +141,9 @@ function openRing(color = "#9fd3ff", ms = 1100) {
  * @param {boolean} [options.keepUrl] leave the arrival fields in the address (default: tidied once read)
  * @param {boolean} [options.sound] the ring's sound when leaving (default true; needs warp-sound.js next to the kit)
  * @param {boolean} [options.arrive] on arrival, open a portal onto the world (SPEC.md §3.4; default true)
+ * @param {(color: string) => Promise<void>} [options.portal] a portal drawn in the world for leaving (warp-three.js oasisPortal);
+ *   without it the kit draws a flat ring over the page
+ * @param {boolean} [options.sting] the Oasis's five-second theme on arrival (oasis-sting.mp3 next to the kit; default true)
  * @param {() => string} [options.xr] the immersive mode the traveller is in ("immersive-vr", or "" outside a headset)
  * @param {boolean | { pill?: boolean, toast?: boolean, labels?: boolean }} [options.ui] what the kit draws (default: all).
  *   A world that already shows its own arrival message passes { toast: false }.
@@ -174,6 +177,11 @@ export function init(options = {}) {
   const me = { name: arrival.name || clean(stored.name ?? "", 24) || "Traveller", color: arrival.color || (HEX.test(stored.color ?? "") ? stored.color : "#9fd3ff"), solo: stored.solo === true };
   // the traveller comes out of a portal that opens onto this world (SPEC.md §3.4)
   const arrived = arrival.arrived && options.arrive !== false ? arriveRing(me.color) : Promise.resolve();
+  // ...with the Oasis's theme, five seconds (browsers may hold back sound until a first gesture: then it is skipped)
+  if (arrival.arrived && options.sting !== false && options.sound !== false) {
+    const sting = new Audio(new URL("./oasis-sting.mp3", import.meta.url).href); sting.volume = 0.55;
+    sting.play().catch(() => {});
+  }
   const save = () => { try { localStorage.setItem("warp.traveller", JSON.stringify(me)); } catch {} };
   save();
   const listeners = { join: new Set(), leave: new Set(), state: new Set(), count: new Set() };
@@ -217,7 +225,8 @@ export function init(options = {}) {
     const sound = options.sound === false ? null : await import(new URL("./warp-sound.js", import.meta.url).href).catch(() => null);
     dispatchEvent(new Event("warp:ring")); // a world's music may step back for the ring
     const crossing = sound?.warpSound.play() ? sound.IMPACT * 1000 : 0;
-    await openRing(me.color, Math.max(1100, crossing));
+    if (options.portal) await Promise.race([options.portal(me.color), new Promise((r) => setTimeout(r, 4000))]).catch(() => {});   // the world's own ring
+    else await openRing(me.color, Math.max(1100, crossing));
     if (crossing) await new Promise((r) => setTimeout(r, 450)); // let the crossing ring out
     location.href = departUrl(entry, { ...me, speed: 0.6, xr: options.xr?.() ?? "" });
   }
