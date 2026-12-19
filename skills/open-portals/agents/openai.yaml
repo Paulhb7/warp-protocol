@@ -1,0 +1,4 @@
+interface:
+  display_name: "Open Portals"
+  short_description: "Create a Warp world or link a site to the Oasis"
+  default_prompt: "Use $open-portals to create a playable world for the Oasis, using my visual references if I have any."

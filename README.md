@@ -24,20 +24,40 @@ through a portal in one world, arrive in another as yourself, and meet the peopl
 Read the [specification](SPEC.md), and what comes next in the [roadmap](ROADMAP.md): carrying assets
 from one world to another, verified identity, voice nearby, federation.
 
-## For coding agents: the skill
+## Create a world with an agent
 
-The protocol ships as an **Agent Skill**, [`skills/open-warp`](skills/open-warp/SKILL.md): your coding agent
-downloads the kit, adds it to your world (one import), picks a free key and publishes your manifest,
-without changing your world's look or gameplay. To install it for Claude Code, copy the folder into your
-skills (for this project only, use `.claude/skills/` in it instead):
+Use [the online creator](https://the-oasis-ai.vercel.app/kit/studio/?agent)
+or give your agent the [Open Portals skill](skills/open-portals/SKILL.md).
+It can build a new 3D world, create a portable `warp.json`, or add travel
+to an existing site. For a new design, it asks about optional references
+before deciding how the place should look.
+
+> $open-portals Create a lighthouse above a stormy sea. Let the foam glow
+> at night. Show me the view from the gallery and give me a way home.
+
+**Codex** can discover the skill in this repository via
+`.agents/skills/open-portals`. For another project, copy the complete
+`skills/open-portals` directory to `.agents/skills/open-portals` in that
+project. **Claude Code** uses `.claude/skills/open-portals`. Keep the
+scripts and references together. Use a fresh directory to preserve previous
+edits. Agents that accept a single file can read [the full guide](kit/AGENT.md).
+
+The skill works on its own. From the project root, a copied skill can
+validate a portable file and print a preview link with Node.js 20+.
 
 ```sh
-git clone https://github.com/Paulhb7/warp-protocol
-mkdir -p ~/.claude/skills && cp -r warp-protocol/skills/open-warp ~/.claude/skills/
+node .agents/skills/open-portals/scripts/world.mjs check warp.json
+node .agents/skills/open-portals/scripts/world.mjs review warp.json
+node .agents/skills/open-portals/scripts/world.mjs oasis warp.json
 ```
 
-Then ask: *"Add the Open Warp Protocol to this world."* Other agents can read the same file, or
-[`kit/AGENT.md`](kit/AGENT.md), the guide it is built from.
+Open the link, choose **Essayer dans la plaine**, enter the blue ring,
+then return with **P**. Anyone with a link can see that copy. Saving it
+adds a gate on your device. A public catalogue entry requires separate
+review. The host provides hands, blade, avatar and rifts for a portable
+scene. Independent sites implement their own WebXR controls and sessions.
+
+## Repository guide
 
 | File | What it does |
 |---|---|
@@ -45,7 +65,7 @@ Then ask: *"Add the Open Warp Protocol to this world."* Other agents can read th
 | `kit/warp-three.js` | Draws the other travellers in a three.js scene; VR (`warpXR`). |
 | `kit/warp-traveller.js`, `kit/traveller.glb`, `kit/traveller-moves.glb` | The Traveller: model, moves and the three.js code to walk as it. See [kit/ASSETS.md](kit/ASSETS.md). |
 | `kit/warp-sound.js` | The sound of going through a portal, synthesised. |
-| `skills/open-warp/SKILL.md` | The skill for coding agents, built from `kit/AGENT.md` (`npm run build:skill`). |
+| `skills/open-portals/SKILL.md` | The skill and its offline checks. Run `npm run build:skill` to assemble `kit/AGENT.md`. |
 | `reference/warp.js` | Helpers: read an arrival, build a departure, validate a manifest. |
 | `relay/` | The reference relay for copresence: Cloudflare Workers and Durable Objects, `npx wrangler deploy`. |
 | `schema/warp.schema.json` | JSON Schema of the manifest. |

@@ -1,0 +1,47 @@
+{
+  "warp": "0.0.2",
+  "name": "First Light",
+  "entry": "https://the-oasis-ai.vercel.app/kit/studio/",
+  "rating": "everyone",
+  "arrival": {
+    "returnPortal": true
+  },
+  "portal": {
+    "profile": "scene-1",
+    "floor": "#162f45",
+    "horizon": "#ffc486",
+    "zenith": "#101936",
+    "forms": [
+      {
+        "kind": "ring",
+        "at": [
+          0,
+          3,
+          -12
+        ],
+        "size": [
+          6,
+          6,
+          0.3
+        ],
+        "color": "#f2ba5d",
+        "glow": 0.55
+      },
+      {
+        "kind": "crystal",
+        "at": [
+          0,
+          2.7,
+          -12
+        ],
+        "size": [
+          1.7,
+          3,
+          1.7
+        ],
+        "color": "#65f6fc",
+        "motion": "float"
+      }
+    ]
+  }
+}
