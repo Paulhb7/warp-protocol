@@ -24,9 +24,7 @@ export function buildGuide() {
 Keep the creation private until its creator asks to publish it. Include a
 test record that distinguishes simulations, device tests and open questions.`;
   const refs = ['art-direction','connection','portable','integration'].map(name =>
-    read('references/' + name + '.md')
-      .replace(/^# /, '## ')
-      .replace('use the commands in SKILL.md or run the commands below','run the commands below'));
+    read('references/' + name + '.md').replace(/^# /, '## '));
   return [intro,routes,...refs].join('\n\n')+'\n';
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(realpathSync(process.argv[1])).href){

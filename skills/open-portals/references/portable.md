@@ -5,22 +5,26 @@
    around. Keep the path from the spawn to the return clear.
 2. Start from the example below. Write the file as UTF-8. For repeated structures,
    generate the arrays offline and save only the data. Keep the original file safe.
-3. Validate it and repair all errors. The link instructions below work with
-   this guide alone. With Node.js 20+, use the commands in SKILL.md or run the commands below
-   from a generated project with its own scripts/world.mjs.
+3. Validate it and repair all errors. **Only have this guide?** Save the
+   complete example below as `warp.json` in a new folder. Edit it, then use
+   **Ouvrir → Choisir un fichier warp.json** in the [studio](https://the-oasis-ai.vercel.app/kit/studio/).
+   No download or account is required. The Python example below also makes
+   a preview link offline.
+
+With the [GitHub repository](https://github.com/Paulhb7/warp-protocol)
+and Node.js 20+, run the following from the repository root. For a copied
+skill, set `SKILL` to the directory containing its `SKILL.md`. The scripts
+run offline with no dependency installation.
 
 ```sh
-# Only for a blank project. Skip this line when warp.json exists.
-node scripts/world.mjs new warp.json
+SKILL="skills/open-portals"
+# Only for a blank project. Skip this command when warp.json exists.
+node "$SKILL/scripts/world.mjs" new warp.json
 # Edit warp.json to describe the requested world before continuing.
-node scripts/world.mjs check warp.json
-node scripts/world.mjs review warp.json
-node scripts/world.mjs oasis warp.json
+node "$SKILL/scripts/world.mjs" check warp.json
+node "$SKILL/scripts/world.mjs" review warp.json
+node "$SKILL/scripts/world.mjs" oasis warp.json
 ```
-
-When a starter already contains `warp.json`, edit that copy and keep its
-original example intact. In a project generated with `init` the shortcuts
-are `npm test`, `npm run review` and `npm start --silent`.
 
 The optional `review` step reports near, middle and distant form counts,
 level forms touching the ground and bright accents. Use these as clues.
@@ -108,9 +112,12 @@ print(studio + "#scene=" + code)
 
 The URL contains a copy of the visual scene. The two hostnames
 `the-warp.vercel.app` and `the-oasis-ai.vercel.app` have separate local libraries. Keep all private data out.
-Opening it shows the studio. Select **Essayer dans la plaine**.
-On screen, click the portal or press Enter, use H for the avatar and P to
-return. On a headset, choose **Entrer en VR** and point at the gate. In
+Opening it shows the studio. Select **Essayer dans la plaine**. On screen,
+wait for **Trouver une porte** and the blue gate bearing the world's name.
+An early key press during loading can be missed. Click the gate or press
+Enter. Check that the view changes to the world you created. Use H for
+the avatar, F for the blade and P to return. On a headset, choose
+**Entrer en VR** and point at the gate. In
 **XR · Chez moi**, start in your room, use B or Y to select **The Expanse**,
 then **Trouver une porte** and the scene name. The virtual scene fills the
 view once entered. B or Y also offers **Chez moi**. The host handles both

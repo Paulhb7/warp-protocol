@@ -72,7 +72,8 @@ The `oasis` command prints a studio URL for a scene or the integration tag
 for a site. Test the actual file or link in the
 [studio](https://the-oasis-ai.vercel.app/kit/studio/). If the link is too
 large, use **Ouvrir** and import the file. **Essayer dans la plaine**
-creates a local gate. Enter it, walk, turn and return with **P**. For a
+creates a local gate. Wait until **Trouver une porte** and the world's
+name are visible. Enter the gate, walk, turn and return with **P**. For a
 website, test **Site de départ → Ouvrir le site** on the return trip.
 
 Compare actual screenshots at entry, a step sideways, near a material and

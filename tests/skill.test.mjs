@@ -28,6 +28,28 @@ test('agents receive the same guide from a single file or the skill references',
   }
 });
 
+test('the single-file guide works with the GitHub checkout and includes the same standalone starter',async t=>{
+  const guide=buildGuide();
+  const sample=JSON.parse(guide.match(/```json\n([\s\S]*?)\n```/)?.[1]||'null');
+  assert.deepEqual(sample,JSON.parse(await read('assets/first-light.json')));
+  const skill=guide.match(/^SKILL="([^"]+)"$/m)?.[1];
+  assert.equal(skill,'skills/open-portals');
+  const project=await mkdtemp(join(tmpdir(),'open-portals-guide-'));
+  t.after(()=>rm(project,{recursive:true,force:true}));
+  const file=join(project,'warp.json');
+  const commands=[...guide.matchAll(/^node "\$SKILL\/scripts\/world\.mjs" (\w+) warp\.json$/gm)].map(m=>m[1]);
+  assert.deepEqual(commands,['new','check','review','oasis']);
+  for(const cmd of commands){
+    const r=spawnSync(process.execPath,[join(skill,'scripts/world.mjs'),cmd,file],{cwd:root,encoding:'utf8',timeout:12000});
+    assert.equal(r.status,0,r.stderr);
+    if(cmd==='oasis'){
+      const link=new URL(r.stdout.trim());
+      assert.equal(link.origin+link.pathname,'https://the-oasis-ai.vercel.app/kit/studio/');
+      assert.deepEqual(JSON.parse(inflateSync(Buffer.from(link.hash.slice(7),'base64url'))),sample);
+    }
+  }
+});
+
 test('a project can use a copy of the skill alone, even from a directory with spaces',async t=>{
   const project=await mkdtemp(join(tmpdir(),'open portals île-'));
   t.after(()=>rm(project,{recursive:true,force:true}));

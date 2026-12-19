@@ -28,8 +28,13 @@ from one world to another, verified identity, voice nearby, federation.
 
 ## Create a world with an agent
 
-Use [the online creator](https://the-oasis-ai.vercel.app/kit/studio/?agent)
-or give your agent the [Open Portals skill](skills/open-portals/SKILL.md).
+With only a chat window, send your agent the
+[complete guide](https://raw.githubusercontent.com/Paulhb7/warp-protocol/main/kit/AGENT.md)
+and describe your world. If your agent cannot read links, attach the guide
+as a file. You can also use [the online creator](https://the-oasis-ai.vercel.app/kit/studio/?agent).
+
+For a coding agent, [download the repository](https://github.com/Paulhb7/warp-protocol/archive/refs/heads/main.zip)
+or clone it to use the [Open Portals skill](skills/open-portals/SKILL.md).
 It can build a new 3D world, create a portable `warp.json`, or add travel
 to an existing site. For a new design, it asks about optional references
 before deciding how the place should look.
