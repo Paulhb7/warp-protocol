@@ -2,6 +2,8 @@
 
 **v0.0.2** · An open protocol to link the worlds people build in the browser with their AIs.
 
+[Create a world](#create-a-world-with-an-agent) · [Get the skill](skills/open-portals) · [Read the guide](kit/AGENT.md)
+
 Agentic intelligence can now build whole worlds, and open data puts the real world within reach. Thousands
 of worlds are being born, each alone behind its own link. This protocol is the door between them: step
 through a portal in one world, arrive in another as yourself, and meet the people there.
@@ -35,12 +37,20 @@ before deciding how the place should look.
 > $open-portals Create a lighthouse above a stormy sea. Let the foam glow
 > at night. Show me the view from the gallery and give me a way home.
 
-**Codex** can discover the skill in this repository via
-`.agents/skills/open-portals`. For another project, copy the complete
-`skills/open-portals` directory to `.agents/skills/open-portals` in that
-project. **Claude Code** uses `.claude/skills/open-portals`. Keep the
-scripts and references together. Use a fresh directory to preserve previous
-edits. Agents that accept a single file can read [the full guide](kit/AGENT.md).
+Open this repository in **Codex** and type `$open-portals`, or in
+**Claude Code** and type `/open-portals`. The two project directories
+point to the same skill. No registry login is needed.
+
+For an existing game, copy the entire [skill folder](skills/open-portals)
+into the appropriate location in that project. Keep the scripts and
+references together. If your checkout does not support symbolic links,
+use a regular copy.
+
+| Agent | Project location |
+|---|---|
+| Codex | `.agents/skills/open-portals/` |
+| Claude Code | `.claude/skills/open-portals/` |
+| Agents that take a single file | [Open the full guide](https://raw.githubusercontent.com/Paulhb7/warp-protocol/main/kit/AGENT.md) and attach it to the conversation. |
 
 The skill works on its own. From the project root, a copied skill can
 validate a portable file and print a preview link with Node.js 20+.
