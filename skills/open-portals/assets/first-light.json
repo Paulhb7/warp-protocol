@@ -1,7 +1,7 @@
 {
   "warp": "0.0.2",
   "name": "First Light",
-  "entry": "https://the-oasis-ai.vercel.app/kit/studio/",
+  "entry": "https://oasis.paulbarbaste.com/kit/studio/",
   "rating": "everyone",
   "arrival": {
     "returnPortal": true

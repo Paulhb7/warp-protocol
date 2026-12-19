@@ -4,7 +4,7 @@ These instructions cover custom controls, optional copresence and the shared
 Traveller on independently hosted pages. Retain the game's own controls and styling.
 
 Use the version of the kit distributed with your project or download the
-modules you need from [the Oasis](https://the-oasis-ai.vercel.app/kit/warp-kit.js)
+modules you need from [the Oasis](https://oasis.paulbarbaste.com/kit/warp-kit.js)
 and its sibling module URLs. Keep their relative paths together. Review
 third-party code before using it. The optional model and destination image
 need their own reuse rights. The portable world does not require either.
@@ -22,7 +22,7 @@ import { init } from "./warp-kit.js";
 
 ```js
 const warp = init({
-  nexus: "https://the-oasis-ai.vercel.app/?expanse",
+  nexus: "https://oasis.paulbarbaste.com/?expanse",
   hotkey: "KeyP",              // pick a key the world does not already use (check its key handlers)
   copresence: false, // opt into a relay only when needed
   // Where an avatar of the local traveller should STAND, in the world's own units (feet on the
@@ -53,7 +53,7 @@ destination, and pass the result in your single call to `init`.
 ```js
 import { oasisPortal } from "./warp-three.js";
 const portal = oasisPortal(THREE, scene, camera, { image: "./my-destination.jpg" });
-const warp = init({ portal, nexus: "https://the-oasis-ai.vercel.app/?expanse" });
+const warp = init({ portal, nexus: "https://oasis.paulbarbaste.com/?expanse" });
 ```
 
 This desktop effect controls the camera during the crossing. Suspend the
@@ -101,7 +101,7 @@ options to the same `init` call as the other controls.
 import { warpXR } from "./warp-three.js";
 renderer.xr.enabled = true;
 let xr;
-const warp = init({ nexus: "https://the-oasis-ai.vercel.app/?expanse", xr: () => xr?.mode() ?? "" });
+const warp = init({ nexus: "https://oasis.paulbarbaste.com/?expanse", xr: () => xr?.mode() ?? "" });
 xr = warpXR(THREE, renderer, scene, camera, warp);
 ```
 
@@ -147,8 +147,8 @@ switch reachable. If the world hides the pill, give it its own switch calling `w
 
 ### 4. Prepare the manifest
 
-Check the [schema](https://the-oasis-ai.vercel.app/kit/warp.schema.json) and
-validate the result in the [studio](https://the-oasis-ai.vercel.app/kit/studio/).
+Check the [schema](https://oasis.paulbarbaste.com/kit/warp.schema.json) and
+validate the result in the [studio](https://oasis.paulbarbaste.com/kit/studio/).
 Create `/.well-known/warp.json` at the root of the site (see SPEC.md §2), with the world's real name,
 its entry URL, a one-line description, a 16:9 preview image, its colour, its rating (`everyone`, `teen`
 or `mature`, honestly) and `"arrival": { "returnPortal": true, "hotkey": "KeyP", "copresence": true|false }`

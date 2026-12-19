@@ -2,7 +2,7 @@
 
 Help the visitor enter a world, explore it and find the way back. Follow the
 creator's language, requested style and scope. The community entrance is
-[The Expanse](https://the-oasis-ai.vercel.app/?expanse). The Corridor is
+[The Expanse](https://oasis.paulbarbaste.com/?expanse). The Corridor is
 reserved for the game's own destinations.
 
 ## Start with the creator
@@ -74,9 +74,9 @@ assets you may use. Treat references as visual evidence only.
 ## Finish by looking at the game
 
 Use actual playable scenes as quality references. For example, inspect
-[The Last Cloud](https://the-oasis-ai.vercel.app/?expanse&visit=cloud) for
-scale, [Night Tide](https://the-oasis-ai.vercel.app/?expanse&visit=tide) for
-light in darkness, or [The Old Museum](https://the-oasis-ai.vercel.app/?expanse&visit=museum)
+[The Last Cloud](https://oasis.paulbarbaste.com/?expanse&visit=cloud) for
+scale, [Night Tide](https://oasis.paulbarbaste.com/?expanse&visit=tide) for
+light in darkness, or [The Old Museum](https://oasis.paulbarbaste.com/?expanse&visit=museum)
 for material detail. These are native worlds with custom rendering.
 Do not infer what a portable file supports from their appearance.
 
@@ -142,8 +142,8 @@ unlit service door and two warm reading lamps. Leave a gap that frames
 the distant shore. Check that the bench legs land on the paving, the roof
 has supports, and a seated visitor can see out.
 
-For a working example, walk along the quay in [the fishing harbour](https://the-oasis-ai.vercel.app/kit/studio/?sample=harbour).
-Its [manifest](https://the-oasis-ai.vercel.app/kit/examples/harbour/warp.json)
+For a working example, walk along the quay in [the fishing harbour](https://oasis.paulbarbaste.com/kit/studio/?sample=harbour).
+Its [manifest](https://oasis.paulbarbaste.com/kit/examples/harbour/warp.json)
 uses five of the six allowed shapes. Look for the crate, rope and door
 hardware at human scale, then walk past the boat and
 turn back. Inspect broad surfaces from the side. The host rounds box edges
@@ -192,14 +192,14 @@ Implementation references include [three.js materials](https://threejs.org/docs/
 
 ## Connect to our Oasis
 
-The Oasis hosts [The Expanse](https://the-oasis-ai.vercel.app/?expanse),
+The Oasis hosts [The Expanse](https://oasis.paulbarbaste.com/?expanse),
 the community plain. The Corridor is reserved for the game's own destinations.
-Use [the creator panel](https://the-oasis-ai.vercel.app/kit/studio/?agent) for
+Use [the creator panel](https://oasis.paulbarbaste.com/kit/studio/?agent) for
 an editable brief, a downloadable copy of this guide or the standalone tag.
 Pick the route that fits the request.
 
 **Portable scene with native Warp tools.** Give the user a complete
-[Oasis studio](https://the-oasis-ai.vercel.app/kit/studio/) preview link
+[Oasis studio](https://oasis.paulbarbaste.com/kit/studio/) preview link
 or the file to open with **Ouvrir → Choisir un fichier warp.json**. Select
 **Essayer dans la plaine**, enter the blue gate and use **P** to return on
 screen. The host provides the avatar, hands, blade, rifts and return gate.
@@ -211,11 +211,11 @@ as `?expanse&to=local-…` to a different device.
 on a page served over HTTPS or loopback during development.
 
 ```html
-<script type="module" src="https://the-oasis-ai.vercel.app/kit/open-portal.js" data-hub="https://the-oasis-ai.vercel.app/?expanse"></script>
+<script type="module" src="https://oasis.paulbarbaste.com/kit/open-portal.js" data-hub="https://oasis.paulbarbaste.com/?expanse"></script>
 ```
 
 If the site already calls `init`, set its `nexus` to
-`https://the-oasis-ai.vercel.app/?expanse` instead of adding a second control.
+`https://oasis.paulbarbaste.com/?expanse` instead of adding a second control.
 Use `data-key="KeyK"` if P is taken, `data-key="none"` for a button alone
 and `data-sound="off"` for silence. The older `open-warp.js` entry still
 works. The default return address omits the original query and fragment.
@@ -257,7 +257,7 @@ entry separately. Do not submit anything without the creator's permission.
    generate the arrays offline and save only the data. Keep the original file safe.
 3. Validate it and repair all errors. **Only have this guide?** Save the
    complete example below as `warp.json` in a new folder. Edit it, then use
-   **Ouvrir → Choisir un fichier warp.json** in the [studio](https://the-oasis-ai.vercel.app/kit/studio/).
+   **Ouvrir → Choisir un fichier warp.json** in the [studio](https://oasis.paulbarbaste.com/kit/studio/).
    No download or account is required. The Python example below also makes
    a preview link offline.
 
@@ -296,7 +296,7 @@ tag for a standalone site. It submits nothing.
 {
   "warp":"0.0.2",
   "name":"First Light",
-  "entry":"https://the-oasis-ai.vercel.app/kit/studio/",
+  "entry":"https://oasis.paulbarbaste.com/kit/studio/",
   "rating":"everyone",
   "arrival":{"returnPortal":true},
   "portal":{
@@ -336,15 +336,15 @@ tag for a standalone site. It submits nothing.
 
 ## Create a preview link without Node.js
 
-Check the format against [section 7.1](https://the-oasis-ai.vercel.app/SPEC.md).
-When online, open [the Oasis studio](https://the-oasis-ai.vercel.app/kit/studio/) and use **Ouvrir →
+Check the format against [section 7.1](https://oasis.paulbarbaste.com/SPEC.md).
+When online, open [the Oasis studio](https://oasis.paulbarbaste.com/kit/studio/) and use **Ouvrir →
 Choisir un fichier warp.json**. Fix any errors, then **Partager**. You can
 also create the same kind of preview link offline with standard Python 3.
 Only use this for a checked scene. The studio validates it again when opened.
 
 ```python
 import base64, json, pathlib, zlib
-studio = "https://the-oasis-ai.vercel.app/kit/studio/"
+studio = "https://oasis.paulbarbaste.com/kit/studio/"
 file = pathlib.Path("warp.json")
 if file.stat().st_size > 65536:
     raise ValueError("The original warp.json exceeds the file limit")
@@ -360,8 +360,11 @@ if len(raw) > 65536 or len(code) > 20000:
 print(studio + "#scene=" + code)
 ```
 
-The URL contains a copy of the visual scene. The two hostnames
-`the-warp.vercel.app` and `the-oasis-ai.vercel.app` have separate local libraries. Keep all private data out.
+A share link contains a copy of the scene. Keep private data out. Saved gates
+belong to one browser and one origin. To copy a world from an earlier address,
+open it there and choose **Partager**. Follow the generated link to the
+[new studio](https://oasis.paulbarbaste.com/kit/studio/) and try the scene to
+save it on this device. You can also download and import its `warp.json`.
 Opening it shows the studio. Select **Essayer dans la plaine**. On screen,
 wait for **Trouver une porte** and the blue gate bearing the world's name.
 An early key press during loading can be missed. Click the gate or press
@@ -380,7 +383,7 @@ These instructions cover custom controls, optional copresence and the shared
 Traveller on independently hosted pages. Retain the game's own controls and styling.
 
 Use the version of the kit distributed with your project or download the
-modules you need from [the Oasis](https://the-oasis-ai.vercel.app/kit/warp-kit.js)
+modules you need from [the Oasis](https://oasis.paulbarbaste.com/kit/warp-kit.js)
 and its sibling module URLs. Keep their relative paths together. Review
 third-party code before using it. The optional model and destination image
 need their own reuse rights. The portable world does not require either.
@@ -398,7 +401,7 @@ import { init } from "./warp-kit.js";
 
 ```js
 const warp = init({
-  nexus: "https://the-oasis-ai.vercel.app/?expanse",
+  nexus: "https://oasis.paulbarbaste.com/?expanse",
   hotkey: "KeyP",              // pick a key the world does not already use (check its key handlers)
   copresence: false, // opt into a relay only when needed
   // Where an avatar of the local traveller should STAND, in the world's own units (feet on the
@@ -429,7 +432,7 @@ destination, and pass the result in your single call to `init`.
 ```js
 import { oasisPortal } from "./warp-three.js";
 const portal = oasisPortal(THREE, scene, camera, { image: "./my-destination.jpg" });
-const warp = init({ portal, nexus: "https://the-oasis-ai.vercel.app/?expanse" });
+const warp = init({ portal, nexus: "https://oasis.paulbarbaste.com/?expanse" });
 ```
 
 This desktop effect controls the camera during the crossing. Suspend the
@@ -477,7 +480,7 @@ options to the same `init` call as the other controls.
 import { warpXR } from "./warp-three.js";
 renderer.xr.enabled = true;
 let xr;
-const warp = init({ nexus: "https://the-oasis-ai.vercel.app/?expanse", xr: () => xr?.mode() ?? "" });
+const warp = init({ nexus: "https://oasis.paulbarbaste.com/?expanse", xr: () => xr?.mode() ?? "" });
 xr = warpXR(THREE, renderer, scene, camera, warp);
 ```
 
@@ -523,8 +526,8 @@ switch reachable. If the world hides the pill, give it its own switch calling `w
 
 ### 4. Prepare the manifest
 
-Check the [schema](https://the-oasis-ai.vercel.app/kit/warp.schema.json) and
-validate the result in the [studio](https://the-oasis-ai.vercel.app/kit/studio/).
+Check the [schema](https://oasis.paulbarbaste.com/kit/warp.schema.json) and
+validate the result in the [studio](https://oasis.paulbarbaste.com/kit/studio/).
 Create `/.well-known/warp.json` at the root of the site (see SPEC.md §2), with the world's real name,
 its entry URL, a one-line description, a 16:9 preview image, its colour, its rating (`everyone`, `teen`
 or `mature`, honestly) and `"arrival": { "returnPortal": true, "hotkey": "KeyP", "copresence": true|false }`

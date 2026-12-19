@@ -7,7 +7,7 @@
    generate the arrays offline and save only the data. Keep the original file safe.
 3. Validate it and repair all errors. **Only have this guide?** Save the
    complete example below as `warp.json` in a new folder. Edit it, then use
-   **Ouvrir → Choisir un fichier warp.json** in the [studio](https://the-oasis-ai.vercel.app/kit/studio/).
+   **Ouvrir → Choisir un fichier warp.json** in the [studio](https://oasis.paulbarbaste.com/kit/studio/).
    No download or account is required. The Python example below also makes
    a preview link offline.
 
@@ -46,7 +46,7 @@ tag for a standalone site. It submits nothing.
 {
   "warp":"0.0.2",
   "name":"First Light",
-  "entry":"https://the-oasis-ai.vercel.app/kit/studio/",
+  "entry":"https://oasis.paulbarbaste.com/kit/studio/",
   "rating":"everyone",
   "arrival":{"returnPortal":true},
   "portal":{
@@ -86,15 +86,15 @@ tag for a standalone site. It submits nothing.
 
 ## Create a preview link without Node.js
 
-Check the format against [section 7.1](https://the-oasis-ai.vercel.app/SPEC.md).
-When online, open [the Oasis studio](https://the-oasis-ai.vercel.app/kit/studio/) and use **Ouvrir →
+Check the format against [section 7.1](https://oasis.paulbarbaste.com/SPEC.md).
+When online, open [the Oasis studio](https://oasis.paulbarbaste.com/kit/studio/) and use **Ouvrir →
 Choisir un fichier warp.json**. Fix any errors, then **Partager**. You can
 also create the same kind of preview link offline with standard Python 3.
 Only use this for a checked scene. The studio validates it again when opened.
 
 ```python
 import base64, json, pathlib, zlib
-studio = "https://the-oasis-ai.vercel.app/kit/studio/"
+studio = "https://oasis.paulbarbaste.com/kit/studio/"
 file = pathlib.Path("warp.json")
 if file.stat().st_size > 65536:
     raise ValueError("The original warp.json exceeds the file limit")
@@ -110,8 +110,11 @@ if len(raw) > 65536 or len(code) > 20000:
 print(studio + "#scene=" + code)
 ```
 
-The URL contains a copy of the visual scene. The two hostnames
-`the-warp.vercel.app` and `the-oasis-ai.vercel.app` have separate local libraries. Keep all private data out.
+A share link contains a copy of the scene. Keep private data out. Saved gates
+belong to one browser and one origin. To copy a world from an earlier address,
+open it there and choose **Partager**. Follow the generated link to the
+[new studio](https://oasis.paulbarbaste.com/kit/studio/) and try the scene to
+save it on this device. You can also download and import its `warp.json`.
 Opening it shows the studio. Select **Essayer dans la plaine**. On screen,
 wait for **Trouver une porte** and the blue gate bearing the world's name.
 An early key press during loading can be missed. Click the gate or press

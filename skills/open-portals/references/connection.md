@@ -1,13 +1,13 @@
 # Connect to our Oasis
 
-The Oasis hosts [The Expanse](https://the-oasis-ai.vercel.app/?expanse),
+The Oasis hosts [The Expanse](https://oasis.paulbarbaste.com/?expanse),
 the community plain. The Corridor is reserved for the game's own destinations.
-Use [the creator panel](https://the-oasis-ai.vercel.app/kit/studio/?agent) for
+Use [the creator panel](https://oasis.paulbarbaste.com/kit/studio/?agent) for
 an editable brief, a downloadable copy of this guide or the standalone tag.
 Pick the route that fits the request.
 
 **Portable scene with native Warp tools.** Give the user a complete
-[Oasis studio](https://the-oasis-ai.vercel.app/kit/studio/) preview link
+[Oasis studio](https://oasis.paulbarbaste.com/kit/studio/) preview link
 or the file to open with **Ouvrir → Choisir un fichier warp.json**. Select
 **Essayer dans la plaine**, enter the blue gate and use **P** to return on
 screen. The host provides the avatar, hands, blade, rifts and return gate.
@@ -19,11 +19,11 @@ as `?expanse&to=local-…` to a different device.
 on a page served over HTTPS or loopback during development.
 
 ```html
-<script type="module" src="https://the-oasis-ai.vercel.app/kit/open-portal.js" data-hub="https://the-oasis-ai.vercel.app/?expanse"></script>
+<script type="module" src="https://oasis.paulbarbaste.com/kit/open-portal.js" data-hub="https://oasis.paulbarbaste.com/?expanse"></script>
 ```
 
 If the site already calls `init`, set its `nexus` to
-`https://the-oasis-ai.vercel.app/?expanse` instead of adding a second control.
+`https://oasis.paulbarbaste.com/?expanse` instead of adding a second control.
 Use `data-key="KeyK"` if P is taken, `data-key="none"` for a button alone
 and `data-sound="off"` for silence. The older `open-warp.js` entry still
 works. The default return address omits the original query and fragment.

@@ -31,7 +31,7 @@ from one world to another, verified identity, voice nearby, federation.
 With only a chat window, send your agent the
 [complete guide](https://raw.githubusercontent.com/Paulhb7/warp-protocol/main/kit/AGENT.md)
 and describe your world. If your agent cannot read links, attach the guide
-as a file. You can also use [the online creator](https://the-oasis-ai.vercel.app/kit/studio/?agent).
+as a file. You can also use [the online creator](https://oasis.paulbarbaste.com/kit/studio/?agent).
 
 For a coding agent, [download the repository](https://github.com/Paulhb7/warp-protocol/archive/refs/heads/main.zip)
 or clone it to use the [Open Portals skill](skills/open-portals/SKILL.md).
@@ -92,7 +92,7 @@ scene. Independent sites implement their own WebXR controls and sessions.
 
 ## Contributing
 
-Come and talk on the Oasis's Discord: https://the-oasis-ai.vercel.app/discord. Open an issue to propose a change; describe the use, the fields and how older worlds keep working.
+[Open an issue](https://github.com/Paulhb7/warp-protocol/issues) to propose a change. Describe the use, the fields and how older worlds keep working.
 `npm test` runs the reference tests.
 
 ## Licence

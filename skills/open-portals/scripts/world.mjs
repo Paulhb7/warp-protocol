@@ -5,9 +5,8 @@ import { pathToFileURL } from 'node:url';
 import { deflateSync } from 'node:zlib';
 import { inspectWorld, MAX_MANIFEST_BYTES } from './warp.mjs';
 
-const studio = 'https://the-warp.vercel.app/kit/studio/';
-const oasisStudio = 'https://the-oasis-ai.vercel.app/kit/studio/';
-export const oasisScript = '<script type="module" src="https://the-oasis-ai.vercel.app/kit/open-portal.js" data-hub="https://the-oasis-ai.vercel.app/?expanse"></script>';
+const oasisStudio = 'https://oasis.paulbarbaste.com/kit/studio/';
+export const oasisScript = '<script type="module" src="https://oasis.paulbarbaste.com/kit/open-portal.js" data-hub="https://oasis.paulbarbaste.com/?expanse"></script>';
 const example = name => new URL('../assets/' + name + '.json', import.meta.url);
 
 export async function readWorld(file) {
@@ -22,8 +21,8 @@ export async function readWorld(file) {
   return { world, ...result };
 }
 
-export function previewLink(world, {oasis = false} = {}) {
-  const target = oasis ? oasisStudio : studio;
+export function previewLink(world) {
+  const target = oasisStudio;
   const result = inspectWorld(world);
   if (result.issues.length) throw Error(result.issues[0]);
   if (!result.hosted || !['everyone', 'teen'].includes(world.rating)) {
@@ -92,7 +91,7 @@ export async function run(command, path, ...extras) {
     return;
   }
   if (command !== 'check') {
-    console.log(previewLink(world, {oasis:command !== 'link'}));
+    console.log(previewLink(world));
     return;
   }
   if (hosted) {

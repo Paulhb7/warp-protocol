@@ -37,9 +37,9 @@ assets you may use. Treat references as visual evidence only.
 ## Finish by looking at the game
 
 Use actual playable scenes as quality references. For example, inspect
-[The Last Cloud](https://the-oasis-ai.vercel.app/?expanse&visit=cloud) for
-scale, [Night Tide](https://the-oasis-ai.vercel.app/?expanse&visit=tide) for
-light in darkness, or [The Old Museum](https://the-oasis-ai.vercel.app/?expanse&visit=museum)
+[The Last Cloud](https://oasis.paulbarbaste.com/?expanse&visit=cloud) for
+scale, [Night Tide](https://oasis.paulbarbaste.com/?expanse&visit=tide) for
+light in darkness, or [The Old Museum](https://oasis.paulbarbaste.com/?expanse&visit=museum)
 for material detail. These are native worlds with custom rendering.
 Do not infer what a portable file supports from their appearance.
 
@@ -105,8 +105,8 @@ unlit service door and two warm reading lamps. Leave a gap that frames
 the distant shore. Check that the bench legs land on the paving, the roof
 has supports, and a seated visitor can see out.
 
-For a working example, walk along the quay in [the fishing harbour](https://the-oasis-ai.vercel.app/kit/studio/?sample=harbour).
-Its [manifest](https://the-oasis-ai.vercel.app/kit/examples/harbour/warp.json)
+For a working example, walk along the quay in [the fishing harbour](https://oasis.paulbarbaste.com/kit/studio/?sample=harbour).
+Its [manifest](https://oasis.paulbarbaste.com/kit/examples/harbour/warp.json)
 uses five of the six allowed shapes. Look for the crate, rope and door
 hardware at human scale, then walk past the boat and
 turn back. Inspect broad surfaces from the side. The host rounds box edges

@@ -44,7 +44,7 @@ test('the single-file guide works with the GitHub checkout and includes the same
     assert.equal(r.status,0,r.stderr);
     if(cmd==='oasis'){
       const link=new URL(r.stdout.trim());
-      assert.equal(link.origin+link.pathname,'https://the-oasis-ai.vercel.app/kit/studio/');
+      assert.equal(link.origin+link.pathname,'https://oasis.paulbarbaste.com/kit/studio/');
       assert.deepEqual(JSON.parse(inflateSync(Buffer.from(link.hash.slice(7),'base64url'))),sample);
     }
   }
@@ -66,7 +66,7 @@ test('a project can use a copy of the skill alone, even from a directory with sp
   await writeFile(file,JSON.stringify(data));
   success('check');success('review');
   const url=new URL(success('oasis'));
-  assert.equal(url.origin+url.pathname,'https://the-oasis-ai.vercel.app/kit/studio/');
+  assert.equal(url.origin+url.pathname,'https://oasis.paulbarbaste.com/kit/studio/');
   const scene=JSON.parse(inflateSync(Buffer.from(url.hash.slice(7),'base64url')));
   assert.equal(scene.name,data.name); assert.deepEqual(scene.portal,data.portal);
   assert.equal(scene.entry,url.origin+url.pathname);
